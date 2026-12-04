@@ -1,5 +1,5 @@
 import './style.css';
-import { parseLevel, initialState, step, swapShard, solve, stars, type Dir, type Level, type State } from './engine';
+import { parseLevel, initialState, step, swapShard, solve, stars, blockCells, type Dir, type Level, type State } from './engine';
 import { LEVELS, CHAPTERS, PARS } from './levels';
 import { View } from './render';
 import { getPrefs, setMusic, setSfx, sfx, unlock } from './audio';
@@ -103,6 +103,11 @@ function move(d: Dir) {
   const isShard = prev.kind === 'split';
   view.animateRoll(prev, d, r.state, isShard ? 0.13 : 0.17, () => {
     if (isShard) sfx.shard(); else sfx.roll(r.state.kind === 'block' && r.state.o === 'U');
+    if (r.outcome === 'ok' && !r.split) {
+      const ns = r.state;
+      if (ns.kind === 'block') view.landPulse(blockCells(ns.x, ns.y, ns.o));
+      else { const c = ns.active === 0 ? ns.a : ns.b; view.landPulse([c]); }
+    }
     for (const s of r.pressed) {
       view.pressSwitch(s.at[1] * L.w + s.at[0]);
       sfx.click(s.group);
@@ -244,7 +249,8 @@ function renderLevels() {
     const end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].start : LEVELS.length;
     const sec = document.createElement('div');
     sec.className = 'chapter';
-    sec.innerHTML = `<h3>${ch.name}<span>${ch.blurb}</span></h3>`;
+    let got = 0; for (let i = ch.start; i < end; i++) got += starsFor(i);
+    sec.innerHTML = `<h3>${ch.name}<span>${ch.blurb}</span><em>★ ${got}/${(end - ch.start) * 3}</em></h3>`;
     const grid = document.createElement('div');
     grid.className = 'grid';
     for (let i = ch.start; i < end; i++) {
@@ -353,6 +359,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // test hook
 (window as unknown as { __upend: unknown }).__upend = {
   get state() { return state; }, get moves() { return moves; }, get level() { return levelIndex; }, get playing() { return playing; }, get busy() { return busy; },
-  start: startLevel, move, swap, solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
+  start: startLevel, move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
 };
 void hintsUsed;

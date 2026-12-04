@@ -495,6 +495,7 @@ export class View {
 
   animateWin(s: State, onDone: () => void) {
     if (s.kind !== 'block') { onDone(); return; }
+    setTimeout(() => this.winBurst(), 450);
     const M0 = this.blockMatrix(s.x, s.y, s.o);
     const beam = this.goalGroup.getObjectByName('beam') as THREE.Mesh;
     const um = (beam.material as THREE.ShaderMaterial).uniforms;
@@ -527,6 +528,43 @@ export class View {
   }
 
   flash = 0;
+
+  /** Soft expanding ring where the block lands: makes each roll feel weighty. */
+  landPulse(cells: [number, number][], color = 0xff5a78) {
+    if (!this.tex.pulse) this.tex.pulse = canvasTex((c, sz) => { c.strokeStyle = '#fff'; c.lineWidth = 10; c.shadowColor = '#fff'; c.shadowBlur = 18; rr(c, 30, 30, sz - 60, sz - 60, 40); c.stroke(); });
+    for (const [x, y] of cells) {
+      const m = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ map: this.tex.pulse, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.position.copy(this.cellPos(x, y)); m.position.y = 0.02;
+      this.scene.add(m);
+      this.anims.push({ t: 0, dur: 0.45, tick: k => { m.scale.setScalar(0.8 + k * 0.6); (m.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - k); }, done: () => { this.scene.remove(m); (m.material as THREE.Material).dispose(); } });
+    }
+  }
+
+  /** Burst of sparks rising out of the Well on a win. */
+  winBurst() {
+    const N = 90;
+    const pos = new Float32Array(N * 3);
+    const vel: THREE.Vector3[] = [];
+    const g0 = this.goalGroup.position;
+    for (let i = 0; i < N; i++) {
+      pos.set([g0.x, 0.1, g0.z], i * 3);
+      const a = Math.random() * Math.PI * 2, r = 0.6 + Math.random() * 2.2;
+      vel.push(new THREE.Vector3(Math.cos(a) * r, 3 + Math.random() * 5, Math.sin(a) * r));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = (this.embers.material as THREE.PointsMaterial).clone();
+    mat.size = 0.28; mat.color.setHex(0xffc0cc); mat.opacity = 1;
+    const pts = new THREE.Points(geo, mat);
+    this.scene.add(pts);
+    let last = 0;
+    this.anims.push({ t: 0, dur: 1.6, tick: k => {
+      const dt = (k - last) * 1.6; last = k;
+      const a = geo.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < N; i++) { vel[i].y -= 6 * dt; a.setXYZ(i, a.getX(i) + vel[i].x * dt, a.getY(i) + vel[i].y * dt, a.getZ(i) + vel[i].z * dt); }
+      a.needsUpdate = true; mat.opacity = 1 - k;
+    }, done: () => { this.scene.remove(pts); geo.dispose(); mat.dispose(); } });
+  }
   bump(d: Dir) {
     const [dx, dz] = d === 'E' ? [1, 0] : d === 'W' ? [-1, 0] : d === 'S' ? [0, 1] : [0, -1];
     const s = this.state!;

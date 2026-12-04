@@ -94,6 +94,7 @@ h2 { margin: 0; }
 /* level select */
 #level-list { display: flex; flex-direction: column; gap: 16px; text-align: left; }
 .chapter h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent2); display: flex; gap: 8px; align-items: baseline; }
+.chapter h3 em { margin-left: auto; font-style: normal; color: #ffcf5a; letter-spacing: 0.04em; }
 .chapter h3 span { color: var(--muted); letter-spacing: 0.04em; text-transform: none; font-weight: 500; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 10px; }
 .lvl {

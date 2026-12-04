@@ -27,6 +27,11 @@ export const CHAPTERS = [
     "name": "Eclipse",
     "blurb": "Everything at once",
     "start": 25
+  },
+  {
+    "name": "Gauntlet",
+    "blurb": "For the brave",
+    "start": 30
   }
 ];
 
@@ -61,6 +66,13 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Labyrinth","map":["..oo.......","..ooo....oo","..oooo...oo","ooo.ooooooo",".oo.So.....",".oo........",".G........."],"par":32},
   {"name":"Undertow","map":[".oFo.....",".oooFobF.","Goo...ooo","sFo...obo",".FS...Foo"],"switches":[{"at":[0,3],"group":0}],"bridges":[{"cells":[[6,1],[7,3]]}],"par":36},
   {"name":"Event Horizon","map":[".....o......",".F.ooF..oob.","soFFoFoFoooS",".ooo.oooFFo.",".Gbo.....o.."],"switches":[{"at":[0,2],"group":0}],"bridges":[{"cells":[[10,1],[2,4]]}],"par":40},
+  {"name":"Shard Field","map":["......oFoo..","oooSF..ooF..","oFo....oooFF","FooooFFo....",".o.....G...."],"tip":"The Gauntlet: seven of the toughest puzzles. Hints still work!","par":34},
+  {"name":"Iron Gate","map":[".obo..",".Sooo.",".b.Go.","oho.o.","oooooo",".oooo."],"switches":[{"at":[1,3],"group":0}],"bridges":[{"cells":[[2,0],[1,2]]}],"par":35},
+  {"name":"Long Circuit","map":["....o.....","...oo.....","..oooo....","..oooooo..","..o.ooobbo",".sS....ooG","ooo......."],"switches":[{"at":[1,5],"group":0}],"bridges":[{"cells":[[7,4],[8,4]]}],"par":37},
+  {"name":"Splinter","map":["......oF....","...FoooF....","....FoooooTF","ooFFo.......","....o.......","ooSbo...o...","oFoooFFFoG..","..oooh......"],"switches":[{"at":[5,7],"group":0}],"bridges":[{"cells":[[3,5]]}],"splits":[{"at":[10,2],"a":[6,1],"b":[7,1]}],"par":42},
+  {"name":"Fault Bridge","map":["...ooF......",".....TFh....",".SFooooFooo.","oooFo...o.oo",".oF.....o...",".ooFo.......","..o.........","..obbG......"],"switches":[{"at":[7,1],"group":0}],"bridges":[{"cells":[[3,7],[4,7]]}],"splits":[{"at":[5,1],"a":[3,0],"b":[9,2]}],"par":44},
+  {"name":"Last Light","map":["..F..........","oFooSo.F.....",".oFT...F.....",".ooo...oFFoF.","..F.....o..oF",".oosoF..F..G.","..Fo.FoooboF."],"switches":[{"at":[3,5],"group":0}],"bridges":[{"cells":[[9,6]]}],"splits":[{"at":[3,2],"a":[7,1],"b":[11,6]}],"par":46},
+  {"name":"Twin Locks","map":["Soo..h...",".ooo.o...",".oo..o...",".ooooooo.","..oo..o..","..ooosbbG","....boo.."],"switches":[{"at":[5,5],"group":0},{"at":[5,0],"group":1}],"bridges":[{"cells":[[6,5],[4,6]]},{"cells":[[7,5]]}],"par":49},
 ];
 
 export const LEVELS: LevelDef[] = DATA.map(({ par: _p, ...d }) => d);

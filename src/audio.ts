@@ -113,7 +113,9 @@ function startMusic() {
 export const sfx = {
   roll(upright: boolean) {
     if (!ctx) return; const t = ctx.currentTime;
-    tone(sfxBus, upright ? 70 : 95, t, 0.18, 0.35, 'sine', 0.003, 600);
+    const v = 1 + (Math.random() - 0.5) * 0.12;
+    tone(sfxBus, (upright ? 70 : 95) * v, t, 0.2, 0.35, 'sine', 0.003, 600);
+    tone(sfxBus, (upright ? 140 : 190) * v, t, 0.06, 0.08, 'triangle', 0.001, 2400);
     noise(sfxBus, t, 0.08, 0.12, 'lowpass', 900);
   },
   shard() {

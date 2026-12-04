@@ -11,6 +11,7 @@ export const CHAPTERS = [
   { name: 'Circuit', blurb: 'Switches and bridges', start: 13 },
   { name: 'Split', blurb: 'Two cubes, one goal', start: 20 },
   { name: 'Eclipse', blurb: 'Everything at once', start: 25 },
+  { name: 'Gauntlet', blurb: 'For the brave', start: 30 },
 ];
 
 export const MANIFEST: Entry[] = [
@@ -49,4 +50,12 @@ export const MANIFEST: Entry[] = [
   { src: 'p6', name: 'Labyrinth' },
   { src: 'm6', name: 'Undertow' },
   { src: 'm7', name: 'Event Horizon' },
+  // Gauntlet: the hardest puzzle of each kind, then mixed
+  { src: 'f3', name: 'Shard Field', tip: 'The Gauntlet: seven of the toughest puzzles. Hints still work!' },
+  { src: 'h2', name: 'Iron Gate' },
+  { src: 's3', name: 'Long Circuit' },
+  { src: 'm8', name: 'Splinter' },
+  { src: 'm9', name: 'Fault Bridge' },
+  { src: 'm10', name: 'Last Light' },
+  { src: 't1', name: 'Twin Locks' },
 ];
