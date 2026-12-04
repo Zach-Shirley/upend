@@ -79,18 +79,18 @@ function blank(): G {
   g[1 + ri(H - 2)][W - 2 - ri(2)] = 'G';
   const G: G = { g, sw: [] };
   const free = () => { for (;;) { const x = ri(W), y = ri(H); if (g[y][x] === '.' || g[y][x] === 'o') return [x, y]; } };
-  if (['soft', 'heavy', 'two', 'mix'].includes(mode)) {
+  if (['soft', 'heavy', 'two', 'mix', 'warpsw'].includes(mode)) {
     const n = mode === 'two' ? 2 : 1;
     for (let i = 0; i < n; i++) {
       const [x, y] = free();
-      const heavy = mode === 'heavy' || (mode === 'two' && i === 1) || (mode === 'mix' && rnd() < 0.5);
+      const heavy = mode === 'heavy' || (mode === 'two' && i === 1) || ((mode === 'mix' || mode === 'warpsw') && rnd() < 0.5);
       g[y][x] = heavy ? 'h' : 's';
       G.sw.push({ x, y, heavy, group: i });
     }
     for (let i = 0; i < 2; i++) { const [x, y] = free(); g[y][x] = 'b'; }
     if (mode === 'two') { const [x, y] = free(); g[y][x] = 'c'; }
   }
-  if (mode === 'warp' || mode === 'warpglass') {
+  if (mode === 'warp' || mode === 'warpglass' || mode === 'warpsw') {
     const [ax, ay] = free(); g[ay][ax] = 'P';
     const [bx, by] = free(); g[by][bx] = 'P';
     G.pt = { a: [ax, ay], b: [bx, by] };

@@ -32,6 +32,7 @@ for (const m of sol.path) {
 }
 await p.waitForTimeout(1500);
 await p.screenshot({ path: `test-shots/win-${W}.png` });
+console.log('quality', await p.evaluate(() => document.documentElement.dataset.quality));
 console.log('win visible', await p.evaluate(() => !document.getElementById('win').hidden));
 console.log('errors', errs);
 await b.close();

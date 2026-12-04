@@ -84,6 +84,10 @@ export class View {
   w = 1;
   h = 1;
   busyUntil = 0;
+  /** Adaptive quality: 0 = full, 1 = pixel ratio 1, 2 = also no shadows or bloom. Steps down on slow devices. */
+  quality = 0;
+  private slowT = 0;
+  private avgDt = 1 / 60;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -615,8 +619,28 @@ export class View {
 
   get animating() { return this.anims.length > 0; }
 
+  /** Watch the frame time and lower quality if the device can't keep up (about 40 fps for 3 s). */
+  private adapt(dt: number) {
+    if (this.time < 2 || this.quality >= 2 || dt > 0.5) return; // skip warm-up and tab-switch gaps
+    this.avgDt += (dt - this.avgDt) * 0.05;
+    this.slowT = this.avgDt > 1 / 40 ? this.slowT + dt : Math.max(0, this.slowT - dt);
+    if (this.slowT < 3) return;
+    this.slowT = 0;
+    this.avgDt = 1 / 60;
+    this.quality++;
+    if (this.quality === 1) {
+      this.renderer.setPixelRatio(1);
+      this.resize(this.w, this.h);
+    } else {
+      this.renderer.shadowMap.enabled = false;
+      this.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (m) (Array.isArray(m) ? m : [m]).forEach(x => (x.needsUpdate = true)); });
+    }
+    document.documentElement.dataset.quality = String(this.quality);
+  }
+
   update(dt: number) {
     this.time += dt;
+    this.adapt(dt);
     // animations
     for (const a of [...this.anims]) {
       a.t += dt;
@@ -678,7 +702,8 @@ export class View {
     if (this.shake > 0) { cam.x += (Math.random() - 0.5) * this.shake; cam.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.pow(0.001, dt); }
     this.camera.position.copy(cam);
     this.camera.lookAt(this.camLook);
-    this.composer.render();
+    if (this.quality >= 2) this.renderer.render(this.scene, this.camera);
+    else this.composer.render();
   }
 }
 

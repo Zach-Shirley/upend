@@ -37,6 +37,11 @@ export const CHAPTERS = [
     "name": "Warp",
     "blurb": "A new trick: portals",
     "start": 37
+  },
+  {
+    "name": "Relay",
+    "blurb": "Portals meet switches",
+    "start": 44
   }
 ];
 
@@ -85,6 +90,14 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Mirror Hall","map":["..oo..",".oFF..",".FooP.","SooF..","..oGFo",".PooFF","..Fooo"],"portals":[{"a":[1,5],"b":[4,2]}],"par":24},
   {"name":"Starfall","map":[".FSo...o...","ooFF...ooP.",".oooP..Fo..",".......ooo.","........oFG","........oo."],"portals":[{"a":[4,2],"b":[9,1]}],"par":26},
   {"name":"Far Side","map":[".......P..",".....FFooG",".....FFooo",".FFo.o..Fo","SooFoo..o.","..oooooooP"],"portals":[{"a":[9,5],"b":[7,0]}],"par":30},
+  {"name":"Relay","map":[".P......",".o......",".o.S....",".o.hoo..","ooooPobG",".obooo.."],"switches":[{"at":[3,3],"group":0}],"bridges":[{"cells":[[6,4],[2,5]]}],"portals":[{"a":[4,4],"b":[1,0]}],"tip":"Portals and switches together. A warp can carry you to a switch, or past a closed bridge.","par":14},
+  {"name":"Handoff","map":["..Pooo","...bb.","..ooS.","PoosoG"],"switches":[{"at":[3,3],"group":0}],"bridges":[{"cells":[[3,1],[4,1]]}],"portals":[{"a":[0,3],"b":[2,0]}],"par":15},
+  {"name":"Signal","map":["b......","oSo....","Poo....",".soobo.","..ooPoG","....o.."],"switches":[{"at":[1,3],"group":0}],"bridges":[{"cells":[[0,0],[4,3]]}],"portals":[{"a":[0,2],"b":[4,4]}],"par":18},
+  {"name":"Crosswire","map":["b.S.......","..o.......","..obooooo.",".GPo..ooho",".......ooo",".......o.P"],"switches":[{"at":[8,3],"group":0}],"bridges":[{"cells":[[0,0],[3,2]]}],"portals":[{"a":[2,3],"b":[9,5]}],"par":19},
+  {"name":"Beacon","map":[".oo....","oobP...","obo....",".ooS...",".Poooos","..G...."],"switches":[{"at":[6,4],"group":0}],"bridges":[{"cells":[[2,1],[1,2]]}],"portals":[{"a":[1,4],"b":[3,1]}],"par":20},
+  {"name":"Static","map":[".........Gbo","..o..oPSoboo","..ooooo.....","ooPo........","hoo.........","ooo........."],"switches":[{"at":[0,4],"group":0}],"bridges":[{"cells":[[10,0],[9,1]]}],"portals":[{"a":[6,1],"b":[2,3]}],"par":24},
+  {"name":"Long Wave","map":["..ooo...o..","ooSPo..bb..","oooo...ooo.",".h.....oPoG"],"switches":[{"at":[1,3],"group":0}],"bridges":[{"cells":[[7,1],[8,1]]}],"portals":[{"a":[8,3],"b":[3,1]}],"par":26},
+  {"name":"Final Relay","map":["..P..S.....","..o..o...oh","..o.ooboooo",".ooooo..ooo","Gob..o.ooo.",".......oooP"],"switches":[{"at":[10,1],"group":0}],"bridges":[{"cells":[[6,2],[2,4]]}],"portals":[{"a":[10,5],"b":[2,0]}],"par":44},
 ];
 
 export const LEVELS: LevelDef[] = DATA.map(({ par: _p, ...d }) => d);

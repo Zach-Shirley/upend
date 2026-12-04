@@ -68,7 +68,7 @@ describe('engine rules', () => {
 
 describe('every level is solvable (BFS proof)', () => {
   it('has at least 25 levels with rising difficulty per chapter', () => {
-    expect(LEVELS.length).toBeGreaterThanOrEqual(40);
+    expect(LEVELS.length).toBeGreaterThanOrEqual(50);
     expect(CHAPTERS[0].start).toBe(0);
   });
   LEVELS.forEach((def, i) => {
@@ -121,6 +121,18 @@ describe('each mechanic matters where it is taught', () => {
       const d = LEVELS[i];
       const plain = solve(parseLevel({ name: d.name, map: d.map.map(r => r.replace(/P/g, 'o')), switches: d.switches, bridges: d.bridges, splits: d.splits }));
       if (plain) expect(plain.moves, d.name).toBeGreaterThan(PARS[i] + 3);
+    }
+  });
+  it('Relay levels need both their portals and their bridges', () => {
+    const c = CHAPTERS.findIndex(ch => ch.name === 'Relay');
+    const [a, b] = chapterRange(c);
+    expect(b - a).toBeGreaterThanOrEqual(6);
+    for (let i = a; i < b; i++) {
+      const d = LEVELS[i];
+      const noPortals = solve(parseLevel({ ...d, map: d.map.map(r => r.replace(/P/g, 'o')), portals: undefined }));
+      if (noPortals) expect(noPortals.moves, d.name).toBeGreaterThan(PARS[i] + 3);
+      const noBridges = d.map.map(r => r.replace(/b/g, '.').replace(/[sh]/g, 'o'));
+      expect(solve(parseLevel({ name: d.name, map: noBridges, portals: d.portals })), d.name).toBeNull();
     }
   });
   it('Split levels cannot be finished without splitting', () => {

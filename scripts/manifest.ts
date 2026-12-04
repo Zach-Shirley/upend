@@ -13,6 +13,7 @@ export const CHAPTERS = [
   { name: 'Eclipse', blurb: 'Everything at once', start: 25 },
   { name: 'Gauntlet', blurb: 'For the brave', start: 30 },
   { name: 'Warp', blurb: 'A new trick: portals', start: 37 },
+  { name: 'Relay', blurb: 'Portals meet switches', start: 44 },
 ];
 
 export const MANIFEST: Entry[] = [
@@ -67,4 +68,13 @@ export const MANIFEST: Entry[] = [
   { src: 'w8', name: 'Mirror Hall' },
   { src: 'w5', name: 'Starfall' },
   { src: 'w6', name: 'Far Side' },
+  // Relay: portals and switches together
+  { src: 'r1', name: 'Relay', tip: 'Portals and switches together. A warp can carry you to a switch, or past a closed bridge.' },
+  { src: 'r8', name: 'Handoff' },
+  { src: 'r3', name: 'Signal' },
+  { src: 'r9', name: 'Crosswire' },
+  { src: 'r4', name: 'Beacon' },
+  { src: 'r10', name: 'Static' },
+  { src: 'r6', name: 'Long Wave' },
+  { src: 'r11', name: 'Final Relay' },
 ];
