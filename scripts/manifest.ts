@@ -17,7 +17,7 @@ export const CHAPTERS = [
 
 export const MANIFEST: Entry[] = [
   // Ignition
-  { src: hand(['ooo......', 'oSoooooGo', 'ooo......']), name: 'First Tip', tip: 'Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the monolith upright on the glowing <b>Well</b>.' },
+  { src: hand(['ooo......', 'oSoooooGo', 'ooo......']), name: 'First Tip', tip: 'Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the block upright on the glowing <b>Well</b>.' },
   { src: hand(['ooo.......', 'oSoooo....', 'ooooooo...', '...ooooo..', '....ooooo.', '.....ooGo.', '......ooo.']), name: 'The Bend', tip: 'Lying down, it rolls sideways too. Line it up so it lands <b>upright</b> on the Well.' },
   { src: 'p1', name: 'Courtyard' },
   { src: 'p2', name: 'Sidestep', tip: 'Off the edge? No problem: you just go back a step. Try <b>✦ Hint</b> if you get stuck.' },
@@ -26,7 +26,7 @@ export const MANIFEST: Entry[] = [
   { src: 'p7', name: 'Crown' },
   { src: 'p5', name: 'Narrows' },
   // Glass
-  { src: 'f1', name: 'Glasswork', tip: 'Orange <b>glass</b> holds the monolith lying down, but <b>cracks</b> if it stands upright on it.' },
+  { src: 'f1', name: 'Glasswork', tip: 'Orange <b>glass</b> holds the block lying down, but <b>cracks</b> if it stands upright on it.' },
   { src: 'f2', name: 'Hairline' },
   { src: 'f5', name: 'Fault Lines' },
   { src: 'f4', name: 'Shatterpoint' },
@@ -35,7 +35,7 @@ export const MANIFEST: Entry[] = [
   { src: 's1', name: 'First Spark', tip: 'Roll onto the <b>round switch</b> to raise the bridge of the <b>same colour</b>. Press again to lower it.' },
   { src: 's2', name: 'Drawbridge' },
   { src: 's4', name: 'Relay' },
-  { src: 'h1', name: 'Heavy Hand', tip: 'A <b>✚ heavy switch</b> only works if the monolith <b>stands upright</b> on it.' },
+  { src: 'h1', name: 'Heavy Hand', tip: 'A <b>✚ heavy switch</b> only works if the block <b>stands upright</b> on it.' },
   { src: 'h3', name: 'Pressure' },
   { src: 't3', name: 'Two Keys', tip: 'Two switches, two colours. Each one moves only its own bridge.' },
   { src: 't4', name: 'Interlock' },
@@ -60,7 +60,7 @@ export const MANIFEST: Entry[] = [
   { src: 'm10', name: 'Last Light' },
   { src: 't1', name: 'Twin Locks' },
   // Warp: portals, introduced alone, then with glass
-  { src: 'w7', name: 'First Warp', tip: 'Blue <b>warp portals</b> come in pairs. Stand the monolith <b>upright</b> on one and it pops out of the other.' },
+  { src: 'w7', name: 'First Warp', tip: 'Blue <b>warp portals</b> come in pairs. Stand the block <b>upright</b> on one and it pops out of the other.' },
   { src: 'w2', name: 'Wormhole' },
   { src: 'w3', name: 'Blink' },
   { src: 'w4', name: 'Glass Gate', tip: 'Portals and glass together: the twin portal is always safe to land on.' },

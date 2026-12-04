@@ -8,7 +8,8 @@ const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch
 const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto(url); await p.waitForTimeout(3000);
-await p.evaluate(() => window.__upend.start(0)); await p.waitForTimeout(3000);
+const LV = +(process.env.LV || 0);
+await p.evaluate(i => window.__upend.start(i), LV); await p.waitForTimeout(3000);
 const cdp = await ctx.newCDPSession(p);
 async function swipe(dx, dy) {
   const x = 195, y = 420;

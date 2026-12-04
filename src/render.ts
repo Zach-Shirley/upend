@@ -66,7 +66,7 @@ export class View {
   shards: THREE.Mesh[];
   marker: THREE.Mesh;
   goalGroup = new THREE.Group();
-  goalLight = new THREE.PointLight(ACCENT, 6, 7, 1.6);
+  goalLight = new THREE.PointLight(ACCENT, 6, 3.2, 2);
   embers: THREE.Points;
   glow: THREE.Mesh;
   anims: Anim[] = [];
@@ -368,7 +368,7 @@ export class View {
     const dist = turned ? d1 : d0;
     const pitch = 0.92, yaw = (turned ? -Math.PI / 2 : 0) - 0.16;
     // Aim slightly toward the camera on tall screens so the board clears the bottom controls.
-    const lift = aspect < 0.8 ? 1.3 : 0.3;
+    const lift = aspect < 0.8 ? 0.6 : 0.3;
     this.camLook.set(Math.sin(yaw) * lift, -0.2, Math.cos(yaw) * lift);
     this.camBase.set(Math.sin(yaw) * Math.cos(pitch) * dist + this.camLook.x, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist + this.camLook.z);
   }

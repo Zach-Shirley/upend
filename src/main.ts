@@ -86,6 +86,7 @@ function banner(text: string, ms = 2600) {
   bannerTimer = window.setTimeout(() => b.classList.remove('show'), ms);
 }
 
+$('banner').addEventListener('click', () => banner('', 0));
 function clearHint() {
   document.querySelectorAll('.dpad .hint').forEach(e => e.classList.remove('hint'));
   $('swap').classList.remove('glow');
@@ -274,6 +275,7 @@ function renderLevels() {
       b.title = locked ? `Finish level ${i} to unlock` : LEVELS[i].name;
       b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: finish level ${i}` : `Level ${i + 1}: ${LEVELS[i].name}, ${s} stars`);
       if (!locked) b.addEventListener('click', () => { unlock(); sfx.ui(); startLevel(i); });
+      else b.addEventListener('click', () => { sfx.bump(); $('levels-stars').textContent = `🔒 Finish level ${open + 1} to unlock`; setTimeout(() => ($('levels-stars').textContent = `★ ${totalStars()} / ${LEVELS.length * 3}`), 2200); });
       grid.appendChild(b);
     }
     sec.appendChild(grid);

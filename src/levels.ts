@@ -41,7 +41,7 @@ export const CHAPTERS = [
 ];
 
 const DATA: (LevelDef & { par: number })[] = [
-  {"name":"First Tip","map":["ooo......","oSoooooGo","ooo......"],"tip":"Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the monolith upright on the glowing <b>Well</b>.","par":4},
+  {"name":"First Tip","map":["ooo......","oSoooooGo","ooo......"],"tip":"Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the block upright on the glowing <b>Well</b>.","par":4},
   {"name":"The Bend","map":["ooo......","oSoooo...","ooooooo..","...ooooo.","....ooooo",".....ooGo","......ooo"],"tip":"Lying down, it rolls sideways too. Line it up so it lands <b>upright</b> on the Well.","par":7},
   {"name":"Courtyard","map":["oooG","ooo.","oSo."],"par":7},
   {"name":"Sidestep","map":[".ooo","GSoo","oooo"],"tip":"Off the edge? No problem: you just go back a step. Try <b>✦ Hint</b> if you get stuck.","par":10},
@@ -49,7 +49,7 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Switchback","map":[".oo...",".ooo..",".ooooo","Sooo.o","...o.o",".....G"],"par":16},
   {"name":"Crown","map":["oooooo","oo..oo","ooGSoo"],"par":20},
   {"name":"Narrows","map":["oSo.....","oooo....",".ooo....","..oo.ooG","..ooooo."],"par":25},
-  {"name":"Glasswork","map":[".FoF..","GooF..",".FoooF","..oSo.","...o..","...o.."],"tip":"Orange <b>glass</b> holds the monolith lying down, but <b>cracks</b> if it stands upright on it.","par":12},
+  {"name":"Glasswork","map":[".FoF..","GooF..",".FoooF","..oSo.","...o..","...o.."],"tip":"Orange <b>glass</b> holds the block lying down, but <b>cracks</b> if it stands upright on it.","par":12},
   {"name":"Hairline","map":["o.......","oG......","ooFo....",".oFooooo","oFooS..."],"par":16},
   {"name":"Fault Lines","map":["Foo.....","ooo.FFoS",".ooFoFF.","..ooo...","....G..."],"par":20},
   {"name":"Shatterpoint","map":["....S.....","....ooo...","ooo.oFoooG","FFFooo....","Fooo......",".o.o......","...o......"],"par":24},
@@ -57,7 +57,7 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"First Spark","map":[".Gb..",".oboo","ooSo.",".ooo.","..oo.","..os."],"switches":[{"at":[3,5],"group":0}],"bridges":[{"cells":[[2,0],[2,1]]}],"tip":"Roll onto the <b>round switch</b> to raise the bridge of the <b>same colour</b>. Press again to lower it.","par":12},
   {"name":"Drawbridge","map":["Sooo.....","..oo.....","..bsooobG","...ooooo."],"switches":[{"at":[3,2],"group":0}],"bridges":[{"cells":[[2,2],[7,2]]}],"par":18},
   {"name":"Relay","map":["ooo......",".booo....","SooooosoG","...ob...."],"switches":[{"at":[6,2],"group":0}],"bridges":[{"cells":[[1,1],[4,3]]}],"par":22},
-  {"name":"Heavy Hand","map":["..hooo.","GoSooo.","...oobo","..bo...","...o..."],"switches":[{"at":[2,0],"group":0}],"bridges":[{"cells":[[5,2],[2,3]]}],"tip":"A <b>✚ heavy switch</b> only works if the monolith <b>stands upright</b> on it.","par":14},
+  {"name":"Heavy Hand","map":["..hooo.","GoSooo.","...oobo","..bo...","...o..."],"switches":[{"at":[2,0],"group":0}],"bridges":[{"cells":[[5,2],[2,3]]}],"tip":"A <b>✚ heavy switch</b> only works if the block <b>stands upright</b> on it.","par":14},
   {"name":"Pressure","map":[".....G",".S.o.h",".ooo.o","ooob.o","..oooo",".ooboo",".....o"],"switches":[{"at":[5,1],"group":0}],"bridges":[{"cells":[[3,3],[3,5]]}],"par":24},
   {"name":"Two Keys","map":["..o....G.",".ooS..osb",".ooohooo.",".ooo.bbo.","ooo..oo.."],"switches":[{"at":[7,1],"group":0},{"at":[4,2],"group":1}],"bridges":[{"cells":[[5,3],[6,3]]},{"cells":[[8,1]]}],"tip":"Two switches, two colours. Each one moves only its own bridge.","par":28},
   {"name":"Interlock","map":[".........h",".G....b...",".o........",".o.oooo.o.",".b..sooob.",".ooSo.ooo.","ooooooo.o."],"switches":[{"at":[4,4],"group":0},{"at":[9,0],"group":1}],"bridges":[{"cells":[[1,4],[8,4]]},{"cells":[[6,1]]}],"par":34},
@@ -78,7 +78,7 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Fault Bridge","map":["...ooF......",".....TFh....",".SFooooFooo.","oooFo...o.oo",".oF.....o...",".ooFo.......","..o.........","..obbG......"],"switches":[{"at":[7,1],"group":0}],"bridges":[{"cells":[[3,7],[4,7]]}],"splits":[{"at":[5,1],"a":[3,0],"b":[9,2]}],"par":44},
   {"name":"Last Light","map":["..F..........","oFooSo.F.....",".oFT...F.....",".ooo...oFFoF.","..F.....o..oF",".oosoF..F..G.","..Fo.FoooboF."],"switches":[{"at":[3,5],"group":0}],"bridges":[{"cells":[[9,6]]}],"splits":[{"at":[3,2],"a":[7,1],"b":[11,6]}],"par":46},
   {"name":"Twin Locks","map":["Soo..h...",".ooo.o...",".oo..o...",".ooooooo.","..oo..o..","..ooosbbG","....boo.."],"switches":[{"at":[5,5],"group":0},{"at":[5,0],"group":1}],"bridges":[{"cells":[[6,5],[4,6]]},{"cells":[[7,5]]}],"par":49},
-  {"name":"First Warp","map":[".P........","Sooo....oo",".ooo....oo",".ooo....PG"],"portals":[{"a":[8,3],"b":[1,0]}],"tip":"Blue <b>warp portals</b> come in pairs. Stand the monolith <b>upright</b> on one and it pops out of the other.","par":11},
+  {"name":"First Warp","map":[".P........","Sooo....oo",".ooo....oo",".ooo....PG"],"portals":[{"a":[8,3],"b":[1,0]}],"tip":"Blue <b>warp portals</b> come in pairs. Stand the block <b>upright</b> on one and it pops out of the other.","par":11},
   {"name":"Wormhole","map":[".o.......","oPoooG...","oooooo...","o...ooPoo","S....o..."],"portals":[{"a":[1,1],"b":[6,3]}],"par":13},
   {"name":"Blink","map":[".o.oo.",".oooo.","GooooP",".PS..."],"portals":[{"a":[5,2],"b":[1,3]}],"par":17},
   {"name":"Glass Gate","map":[".FoS.....","PoF......","....oFo..","..PFooFoo","...FFooG."],"portals":[{"a":[0,1],"b":[2,3]}],"tip":"Portals and glass together: the twin portal is always safe to land on.","par":21},
