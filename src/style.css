@@ -149,10 +149,10 @@ h2 { margin: 0; }
 @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
 
 @media (max-width: 420px) {
-  .act { width: 52px; height: 54px; border-radius: 17px; }
+  .act { width: 48px; height: 52px; border-radius: 16px; }
   .act span { font-size: 18px; }
   .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
-  .actions { gap: 6px; max-width: 120px; }
+  .actions { gap: 6px; flex-wrap: nowrap; }
   .title-pill b { font-size: 14px; }
 }
 @media (max-height: 500px) {

@@ -18,7 +18,7 @@ export const MANIFEST: Entry[] = [
   { src: hand(['ooo......', 'oSoooooGo', 'ooo......']), name: 'First Tip', tip: 'Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the monolith upright on the glowing <b>Well</b>.' },
   { src: hand(['ooo.......', 'oSoooo....', 'ooooooo...', '...ooooo..', '....ooooo.', '.....ooGo.', '......ooo.']), name: 'The Bend', tip: 'Lying down, it rolls sideways too. Line it up so it lands <b>upright</b> on the Well.' },
   { src: 'p1', name: 'Courtyard' },
-  { src: 'p2', name: 'Sidestep', tip: 'Off the edge? No problem: you rewind one move. Try <b>✦ Hint</b> if you get stuck.' },
+  { src: 'p2', name: 'Sidestep', tip: 'Off the edge? No problem: you just go back a step. Try <b>✦ Hint</b> if you get stuck.' },
   { src: 'p3', name: 'Long Drop' },
   { src: 'p4', name: 'Switchback' },
   { src: 'p7', name: 'Crown' },

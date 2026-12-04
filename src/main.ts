@@ -82,7 +82,11 @@ function banner(text: string, ms = 2600) {
   bannerTimer = window.setTimeout(() => b.classList.remove('show'), ms);
 }
 
-function clearHint() { document.querySelectorAll('.dpad .hint').forEach(e => e.classList.remove('hint')); $('swap').classList.remove('glow'); }
+function clearHint() {
+  document.querySelectorAll('.dpad .hint').forEach(e => e.classList.remove('hint'));
+  $('swap').classList.remove('glow');
+  if ($('banner').textContent?.startsWith('Hint')) banner('', 0);
+}
 
 function move(d: Dir) {
   if (!playing) return;
@@ -112,12 +116,14 @@ function move(d: Dir) {
       view.syncBridges(r.state.mask, false);
       view.shake = r.outcome === 'break' ? 0.25 : 0.12;
       view.animateFall(r.state, d, r.outcome === 'break', () => {
-        // Rewind to the last safe spot; the fatal move still counts.
+        // Rewind to the last safe spot. The fall doesn't count as a move.
         state = prev;
+        history.pop();
+        moves = Math.max(0, moves - 1);
         view.load(L, state);
         view.introT = 99; view.camIntro = 0;
         busy = false;
-        banner(r.outcome === 'break' ? 'The glass shattered! Rewound one move.' : 'Off the edge! Rewound one move.', 2200);
+        banner(r.outcome === 'break' ? 'The glass shattered! Try another way.' : 'Off the edge! Try another way.', 2200);
         updateHud();
       });
       return;

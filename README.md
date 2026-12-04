@@ -11,7 +11,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 ## How to play
 
 - **Roll** with the arrow keys or WASD, the on-screen pad, or a swipe. The monolith is 1×1×2, so it alternates between standing and lying as it tips.
-- **Win** by standing it upright on the Well. If you roll off the edge, you rewind one move, and that move still counts.
+- **Win** by standing it upright on the Well. If you roll off the edge, you go back a step and the move isn't counted.
 - **Stars** come from the move counter. Match the par (the solver's shortest solution) for ★★★, or stay within 1.5× par + 2 for ★★.
 - **✦ Hint** runs the solver from where you are and lights up the next best move. **Z** undoes, **R** restarts, **Space** swaps cubes, **Esc** opens Levels.
 

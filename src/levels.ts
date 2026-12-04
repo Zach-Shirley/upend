@@ -34,7 +34,7 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"First Tip","map":["ooo......","oSoooooGo","ooo......"],"tip":"Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the monolith upright on the glowing <b>Well</b>.","par":4},
   {"name":"The Bend","map":["ooo......","oSoooo...","ooooooo..","...ooooo.","....ooooo",".....ooGo","......ooo"],"tip":"Lying down, it rolls sideways too. Line it up so it lands <b>upright</b> on the Well.","par":7},
   {"name":"Courtyard","map":["oooG","ooo.","oSo."],"par":7},
-  {"name":"Sidestep","map":[".ooo","GSoo","oooo"],"tip":"Off the edge? No problem: you rewind one move. Try <b>✦ Hint</b> if you get stuck.","par":10},
+  {"name":"Sidestep","map":[".ooo","GSoo","oooo"],"tip":"Off the edge? No problem: you just go back a step. Try <b>✦ Hint</b> if you get stuck.","par":10},
   {"name":"Long Drop","map":["..oS","..oo","oooo","ooo.","o...","G..."],"par":13},
   {"name":"Switchback","map":[".oo...",".ooo..",".ooooo","Sooo.o","...o.o",".....G"],"par":16},
   {"name":"Crown","map":["oooooo","oo..oo","ooGSoo"],"par":20},
