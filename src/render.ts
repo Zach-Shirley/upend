@@ -1,4 +1,4 @@
-// Upend's three.js view: a dark, cinematic stage with a sleek obsidian monolith.
+// Roll the Block's three.js view: a dark, cinematic stage with a sleek obsidian monolith.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';

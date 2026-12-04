@@ -1,4 +1,4 @@
-// All Upend audio is synthesised here with Web Audio: an original slow, dark ambient loop and every sound effect.
+// All Roll the Block audio is synthesised here with Web Audio: an original slow, dark ambient loop and every sound effect.
 let ctx: AudioContext | null = null;
 let master: GainNode, musicBus: GainNode, sfxBus: GainNode, verb: ConvolverNode;
 let musicOn = localStorage.getItem('upend.music') !== '0';

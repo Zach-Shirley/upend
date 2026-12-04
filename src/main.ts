@@ -24,7 +24,7 @@ let view: View;
 try {
   view = new View(canvas);
 } catch {
-  document.body.innerHTML = '<p style="padding:30px;font:18px system-ui;color:#fff">Upend needs WebGL, which this browser has turned off.</p>';
+  document.body.innerHTML = '<p style="padding:30px;font:18px system-ui;color:#fff">Roll the Block needs WebGL, which this browser has turned off.</p>';
   throw new Error('no webgl');
 }
 function resize() { view.resize(window.innerWidth, window.innerHeight); }

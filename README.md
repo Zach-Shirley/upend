@@ -1,12 +1,12 @@
-# Upend
+# Roll the Block
 
 **Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, and works offline.
 
 Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 30 puzzles in five chapters, and each chapter adds one new idea.
 
-**Play:** https://upend-puzzle.vercel.app · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
+**Play:** https://zach-shirley.github.io/upend/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
-![Upend: Glass Garden](docs/screenshot.png)
+![Roll the Block: Glass Garden](docs/screenshot.png)
 
 ## How to play
 

@@ -1,6 +1,6 @@
 {
-  "name": "Upend",
-  "short_name": "Upend",
+  "name": "Roll the Block",
+  "short_name": "Roll Block",
   "description": "Tip the monolith. Stand it in the Well.",
   "start_url": "./",
   "scope": "./",

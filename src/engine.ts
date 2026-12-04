@@ -1,4 +1,4 @@
-// Pure game rules for Upend. No DOM, no three.js: the game, the solver and the tests all share this file.
+// Pure game rules for Roll the Block. No DOM, no three.js: the game, the solver and the tests all share this file.
 //
 // Grid: x grows right (east), y grows down (south, toward the camera).
 // The block is 1x1x2. Orientation:
