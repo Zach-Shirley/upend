@@ -12,6 +12,7 @@ export const CHAPTERS = [
   { name: 'Split', blurb: 'Two cubes, one goal', start: 20 },
   { name: 'Eclipse', blurb: 'Everything at once', start: 25 },
   { name: 'Gauntlet', blurb: 'For the brave', start: 30 },
+  { name: 'Warp', blurb: 'A new trick: portals', start: 37 },
 ];
 
 export const MANIFEST: Entry[] = [
@@ -58,4 +59,12 @@ export const MANIFEST: Entry[] = [
   { src: 'm9', name: 'Fault Bridge' },
   { src: 'm10', name: 'Last Light' },
   { src: 't1', name: 'Twin Locks' },
+  // Warp: portals, introduced alone, then with glass
+  { src: 'w7', name: 'First Warp', tip: 'Blue <b>warp portals</b> come in pairs. Stand the monolith <b>upright</b> on one and it pops out of the other.' },
+  { src: 'w2', name: 'Wormhole' },
+  { src: 'w3', name: 'Blink' },
+  { src: 'w4', name: 'Glass Gate', tip: 'Portals and glass together: the twin portal is always safe to land on.' },
+  { src: 'w8', name: 'Mirror Hall' },
+  { src: 'w5', name: 'Starfall' },
+  { src: 'w6', name: 'Far Side' },
 ];

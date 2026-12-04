@@ -89,7 +89,10 @@ h2 { margin: 0; }
 .chip[aria-pressed='false'] { opacity: 0.45; background: transparent; text-decoration: line-through; }
 
 .how { text-align: left; margin: 0; padding-left: 18px; line-height: 1.5; color: #e6d9de; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
-.c-glass { color: #ff9a76; } .c-amber { color: var(--amber); } .c-violet { color: var(--violet); }
+.c-glass { color: #ff9a76; } .c-warp { color: #6cc8ff; }
+.live-stars { font-size: 12px !important; letter-spacing: 1px !important; margin-top: 1px; }
+.live-stars span { color: rgba(255, 255, 255, 0.18); transition: color 0.3s; }
+.live-stars span.on { color: #ffcf5a; text-shadow: 0 0 8px rgba(255, 207, 90, 0.6); } .c-amber { color: var(--amber); } .c-violet { color: var(--violet); }
 
 /* level select */
 #level-list { display: flex; flex-direction: column; gap: 16px; text-align: left; }

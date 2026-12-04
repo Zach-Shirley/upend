@@ -67,6 +67,10 @@ function startLevel(i: number) {
 
 function updateHud() {
   $('hud-moves').textContent = String(moves);
+  // Live star forecast: what this run would earn if it ended now at this count.
+  const st = stars(Math.max(moves, 1), PARS[levelIndex]);
+  $('hud-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
+  $('hud-stars').title = st === 3 ? `Finish in ${PARS[levelIndex]} moves or fewer for 3 stars` : st === 2 ? `Finish in ${Math.ceil(PARS[levelIndex] * 1.5) + 2} or fewer for 2 stars` : 'Any finish earns 1 star';
   $('swap').hidden = state.kind !== 'split';
   ($('undo') as HTMLButtonElement).disabled = history.length === 0;
   $('undo').style.opacity = history.length ? '1' : '0.45';
@@ -103,7 +107,7 @@ function move(d: Dir) {
   const isShard = prev.kind === 'split';
   view.animateRoll(prev, d, r.state, isShard ? 0.13 : 0.17, () => {
     if (isShard) sfx.shard(); else sfx.roll(r.state.kind === 'block' && r.state.o === 'U');
-    if (r.outcome === 'ok' && !r.split) {
+    if (r.outcome === 'ok' && !r.split && !r.warpFrom) {
       const ns = r.state;
       if (ns.kind === 'block') view.landPulse(blockCells(ns.x, ns.y, ns.o));
       else { const c = ns.active === 0 ? ns.a : ns.b; view.landPulse([c]); }
@@ -140,6 +144,13 @@ function move(d: Dir) {
       return;
     }
     state = r.state;
+    if (r.warpFrom && state.kind === 'block') {
+      sfx.warp();
+      const to: [number, number] = [state.x, state.y];
+      view.animateWarp(r.warpFrom, to, () => { view.setState(state); busy = false; updateHud(); flush(); });
+      updateHud();
+      return;
+    }
     if (r.split) {
       view.setState(state);
       view.animateSplit(state, () => { busy = false; flush(); });

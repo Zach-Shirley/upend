@@ -158,6 +158,11 @@ export class View {
       c.moveTo(s * 0.5, s * 0.5); c.lineTo(s * 0.3, s * 0.72); c.lineTo(s * 0.2, s * 0.86);
       c.stroke();
     });
+    this.tex.portal = outlineTex('#4ab8ff', 0.95, (c, s) => {
+      c.strokeStyle = '#9fe0ff'; c.lineWidth = 6; c.shadowBlur = 14; c.shadowColor = '#3aa0ff';
+      for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(s / 2, s / 2, s * (0.12 + k * 0.09), k * 2.1, k * 2.1 + Math.PI * 1.3); c.stroke(); }
+    });
+    this.mats.portal = new THREE.MeshPhysicalMaterial({ color: 0x0c1a2a, metalness: 0.6, roughness: 0.3, clearcoat: 0.8, emissive: 0x0a3a6a, emissiveIntensity: 0.5 });
     this.tex.split = outlineTex('#e070ff', 0.9, (c, s) => {
       c.fillStyle = '#f2a8ff'; c.shadowBlur = 16; c.shadowColor = '#d040ff';
       for (const dx of [-0.16, 0.16]) { rr(c, s * (0.5 + dx) - 22, s / 2 - 22, 44, 44, 10); c.fill(); }
@@ -270,6 +275,7 @@ export class View {
       let topColor: number | null = null;
       if (t === 'fragile') { mat = this.mats.fragile; tex = this.tex.fragile; }
       if (t === 'split') { mat = this.mats.split; tex = this.tex.split; }
+      if (t === 'portal') { mat = this.mats.portal; tex = this.tex.portal; }
       if (t === 'bridge') {
         const gi = L.bridgeAt.get(y * L.w + x)!;
         topColor = GROUP_COLORS[gi % 3];
@@ -286,6 +292,14 @@ export class View {
       const top = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       top.position.y = 0.004;
       g.add(body, top);
+      if (t === 'portal') {
+        // a slowly spinning halo marks each warp portal
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.03, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6cc8ff }));
+        halo.position.y = 0.08;
+        halo.name = 'halo';
+        g.add(halo);
+        g.userData.portal = true;
+      }
       if (t === 'soft' || t === 'heavy') {
         const sw = L.switchAt.get(y * L.w + x)!;
         const col = GROUP_COLORS[sw.group % 3];
@@ -343,7 +357,7 @@ export class View {
       if (L.tiles[y * L.w + x] === 'void') continue;
       minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y);
     }
-    const spanX = maxx - minx + 1.6, spanZ = maxy - miny + 2.2;
+    const spanX = maxx - minx + 2.8, spanZ = maxy - miny + 2.6;
     const aspect = this.w / this.h;
     const vfov = (this.camera.fov * Math.PI) / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
@@ -541,6 +555,25 @@ export class View {
   }
 
   /** Burst of sparks rising out of the Well on a win. */
+  /** Warp: the block shrinks into one portal and grows out of its twin. */
+  animateWarp(from: [number, number], to: [number, number], onDone: () => void) {
+    const pf = this.cellPos(from[0], from[1]), pt = this.cellPos(to[0], to[1]);
+    const m = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), v = new THREE.Vector3();
+    const put = (p: THREE.Vector3, k: number, spin: number) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), spin);
+      sc.set(Math.max(0.02, k), Math.max(0.02, k), Math.max(0.02, k));
+      v.set(p.x, k, p.z);
+      m.compose(v, q, sc);
+      this.block.matrix.copy(m); this.block.matrixWorldNeedsUpdate = true;
+    };
+    this.landPulse([from], 0x6cc8ff);
+    this.anims.push({ t: 0, dur: 0.28, tick: k => put(pf, 1 - easeInOut(k), k * 4), done: () => {
+      this.landPulse([to], 0x6cc8ff);
+      this.flash = 1;
+      this.anims.push({ t: 0, dur: 0.32, tick: k => put(pt, easeOut(k), (1 - k) * 4), done: onDone });
+    } });
+  }
+
   winBurst() {
     const N = 90;
     const pos = new Float32Array(N * 3);
@@ -623,6 +656,8 @@ export class View {
     const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.2) + this.flash;
     this.flash *= Math.pow(0.02, dt);
     (this.block.userData.seam as THREE.MeshBasicMaterial).color.multiplyScalar(pulse);
+    // portal halos spin
+    for (const [, g] of this.tiles) if (g.userData.portal) { const h = g.getObjectByName('halo'); if (h) { h.rotation.y = this.time * 1.5; h.scale.setScalar(1 + Math.sin(this.time * 3) * 0.06); } }
     // goal beam
     const beam = this.goalGroup.getObjectByName('beam') as THREE.Mesh;
     (beam.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;

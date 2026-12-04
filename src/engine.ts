@@ -15,9 +15,11 @@ export const DELTA: Record<Dir, [number, number]> = { N: [0, -1], S: [0, 1], E: 
 /** Map characters:
  *  '.' or ' ' void, 'o' floor, 'S' start (floor, block starts upright), 'G' goal well,
  *  'F' fragile glass (breaks under an upright block), 's' soft switch (any touch),
- *  'h' heavy switch (upright only), 'b' bridge cell (see bridges), 'T' split pad. */
+ *  'h' heavy switch (upright only), 'b' bridge cell (see bridges), 'T' split pad,
+ *  'P' warp portal (paired; standing upright on one moves the block upright to its twin). */
 export interface SwitchDef { at: [number, number]; group: number; action?: 'toggle' | 'open' | 'close' }
 export interface SplitDef { at: [number, number]; a: [number, number]; b: [number, number] }
+export interface PortalDef { a: [number, number]; b: [number, number] }
 export interface LevelDef {
   name: string;
   tip?: string;
@@ -26,9 +28,10 @@ export interface LevelDef {
   /** bridge cells per group; group index = array index */
   bridges?: { cells: [number, number][]; open?: boolean }[];
   splits?: SplitDef[];
+  portals?: PortalDef[];
 }
 
-export type Tile = 'void' | 'floor' | 'goal' | 'fragile' | 'soft' | 'heavy' | 'bridge' | 'split';
+export type Tile = 'void' | 'floor' | 'goal' | 'fragile' | 'soft' | 'heavy' | 'bridge' | 'split' | 'portal';
 
 export interface Level {
   def: LevelDef;
@@ -40,6 +43,7 @@ export interface Level {
   bridgeAt: Map<number, number>; // cell -> group
   switchAt: Map<number, SwitchDef>;
   splitAt: Map<number, SplitDef>;
+  portalTo: Map<number, [number, number]>;
   initMask: number;
 }
 
@@ -56,6 +60,8 @@ export interface StepResult {
   pressed: SwitchDef[];
   /** true if the block split this step */
   split?: boolean;
+  /** set if the block warped this step: where it stood before warping */
+  warpFrom?: [number, number];
   /** true if the shards merged this step */
   merged?: boolean;
   /** cells where the fall happened (for effects) */
@@ -63,7 +69,7 @@ export interface StepResult {
 }
 
 const CH: Record<string, Tile> = {
-  '.': 'void', ' ': 'void', o: 'floor', S: 'floor', G: 'goal', F: 'fragile', s: 'soft', h: 'heavy', b: 'bridge', T: 'split',
+  '.': 'void', ' ': 'void', o: 'floor', S: 'floor', G: 'goal', F: 'fragile', s: 'soft', h: 'heavy', b: 'bridge', T: 'split', P: 'portal',
 };
 
 export function parseLevel(def: LevelDef): Level {
@@ -102,13 +108,21 @@ export function parseLevel(def: LevelDef): Level {
     if (tiles[s.at[1] * w + s.at[0]] !== 'split') throw new Error(`${def.name}: split at ${s.at} not marked T`);
     splitAt.set(s.at[1] * w + s.at[0], s);
   }
+  const portalTo = new Map<number, [number, number]>();
+  for (const p of def.portals ?? []) {
+    for (const [q, r] of [[p.a, p.b], [p.b, p.a]] as const) {
+      if (tiles[q[1] * w + q[0]] !== 'portal') throw new Error(`${def.name}: portal at ${q} not marked P`);
+      portalTo.set(q[1] * w + q[0], [r[0], r[1]]);
+    }
+  }
   for (let i = 0; i < tiles.length; i++) {
     if (tiles[i] === 'bridge' && !bridgeAt.has(i)) throw new Error(`${def.name}: bridge cell ${i % w},${Math.floor(i / w)} has no group`);
     if ((tiles[i] === 'soft' || tiles[i] === 'heavy') && !switchAt.has(i)) throw new Error(`${def.name}: switch ${i % w},${Math.floor(i / w)} has no def`);
+    if (tiles[i] === 'portal' && !portalTo.has(i)) throw new Error(`${def.name}: portal ${i % w},${Math.floor(i / w)} has no twin`);
     if (tiles[i] === 'split' && !splitAt.has(i)) throw new Error(`${def.name}: split ${i % w},${Math.floor(i / w)} has no def`);
   }
   if (goal[0] < 0) throw new Error(`${def.name}: no goal`);
-  return { def, w, h, tiles, start, goal, bridgeAt, switchAt, splitAt, initMask };
+  return { def, w, h, tiles, start, goal, bridgeAt, switchAt, splitAt, portalTo, initMask };
 }
 
 export function initialState(L: Level): State {
@@ -183,6 +197,11 @@ export function step(L: Level, s: State, d: Dir): StepResult {
     if (unsupported.length) return { state: next, outcome: 'fall', pressed, fallCells: unsupported };
     if (n.o === 'U' && tileAt(L, n.x, n.y) === 'fragile') return { state: next, outcome: 'break', pressed, fallCells: cells };
     if (n.o === 'U') {
+      const to = L.portalTo.get(n.y * L.w + n.x);
+      if (to) {
+        const st: State = { kind: 'block', x: to[0], y: to[1], o: 'U', mask };
+        return { state: st, outcome: 'ok', pressed, warpFrom: [n.x, n.y] };
+      }
       const sp = L.splitAt.get(n.y * L.w + n.x);
       if (sp) {
         const st: State = { kind: 'split', a: [...sp.a], b: [...sp.b], active: 0, mask };

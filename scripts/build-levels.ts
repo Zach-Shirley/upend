@@ -27,6 +27,7 @@ function crop(def: LevelDef): LevelDef {
     switches: def.switches?.map(s => ({ ...s, at: sh(s.at) })),
     bridges: def.bridges?.map(b => ({ ...b, cells: b.cells.map(sh) })),
     splits: def.splits?.map(s => ({ at: sh(s.at), a: sh(s.a), b: sh(s.b) })),
+    portals: def.portals?.map(p => ({ a: sh(p.a), b: sh(p.b) })),
   };
 }
 
@@ -36,6 +37,7 @@ for (const m of MANIFEST) {
   if (m.edit) m.edit(def);
   if (!def.switches?.length) { delete def.switches; delete def.bridges; }
   if (!def.splits?.length) delete def.splits;
+  if (!def.portals?.length) delete def.portals;
   if (!def.tip) delete def.tip;
   const L = parseLevel(def);
   const sol = solve(L);

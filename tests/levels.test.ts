@@ -51,6 +51,14 @@ describe('engine rules', () => {
     expect(m.merged).toBe(true);
     expect(m.state).toMatchObject({ kind: 'block', x: 0, y: 3, o: 'X' });
   });
+  it('warps an upright block to the twin portal, but not a lying one', () => {
+    const L = parseLevel({ name: 't', map: ['ooo.....', 'oSoP..Po', 'ooo...oG'], portals: [{ a: [3, 1], b: [6, 1] }] });
+    const r = step(L, { kind: 'block', x: 1, y: 1, o: 'X', mask: 0 }, 'E'); // lands upright on (3,1)
+    expect(r.warpFrom).toEqual([3, 1]);
+    expect(r.state).toMatchObject({ kind: 'block', x: 6, y: 1, o: 'U' });
+    const lying = step(L, { kind: 'block', x: 1, y: 1, o: 'U', mask: 0 }, 'E'); // lying over (2,1)-(3,1)
+    expect(lying.warpFrom).toBeUndefined();
+  });
   it('stars: par = 3, within 1.5x+2 = 2, else 1', () => {
     expect(stars(10, 10)).toBe(3);
     expect(stars(17, 10)).toBe(2);
@@ -60,7 +68,7 @@ describe('engine rules', () => {
 
 describe('every level is solvable (BFS proof)', () => {
   it('has at least 25 levels with rising difficulty per chapter', () => {
-    expect(LEVELS.length).toBeGreaterThanOrEqual(25);
+    expect(LEVELS.length).toBeGreaterThanOrEqual(40);
     expect(CHAPTERS[0].start).toBe(0);
   });
   LEVELS.forEach((def, i) => {
@@ -103,6 +111,16 @@ describe('each mechanic matters where it is taught', () => {
       const d = LEVELS[i];
       const map = d.map.map(r => r.replace(/b/g, '.').replace(/[sh]/g, 'o'));
       expect(solve(parseLevel({ name: d.name, map })), d.name).toBeNull();
+    }
+  });
+  it('Warp levels cannot be finished (or get much longer) without their portals', () => {
+    const c = CHAPTERS.findIndex(ch => ch.name === 'Warp');
+    const [a, b] = chapterRange(c);
+    expect(b - a).toBeGreaterThanOrEqual(6);
+    for (let i = a; i < b; i++) {
+      const d = LEVELS[i];
+      const plain = solve(parseLevel({ name: d.name, map: d.map.map(r => r.replace(/P/g, 'o')), switches: d.switches, bridges: d.bridges, splits: d.splits }));
+      if (plain) expect(plain.moves, d.name).toBeGreaterThan(PARS[i] + 3);
     }
   });
   it('Split levels cannot be finished without splitting', () => {

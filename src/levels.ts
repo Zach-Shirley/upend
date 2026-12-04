@@ -32,6 +32,11 @@ export const CHAPTERS = [
     "name": "Gauntlet",
     "blurb": "For the brave",
     "start": 30
+  },
+  {
+    "name": "Warp",
+    "blurb": "A new trick: portals",
+    "start": 37
   }
 ];
 
@@ -73,6 +78,13 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Fault Bridge","map":["...ooF......",".....TFh....",".SFooooFooo.","oooFo...o.oo",".oF.....o...",".ooFo.......","..o.........","..obbG......"],"switches":[{"at":[7,1],"group":0}],"bridges":[{"cells":[[3,7],[4,7]]}],"splits":[{"at":[5,1],"a":[3,0],"b":[9,2]}],"par":44},
   {"name":"Last Light","map":["..F..........","oFooSo.F.....",".oFT...F.....",".ooo...oFFoF.","..F.....o..oF",".oosoF..F..G.","..Fo.FoooboF."],"switches":[{"at":[3,5],"group":0}],"bridges":[{"cells":[[9,6]]}],"splits":[{"at":[3,2],"a":[7,1],"b":[11,6]}],"par":46},
   {"name":"Twin Locks","map":["Soo..h...",".ooo.o...",".oo..o...",".ooooooo.","..oo..o..","..ooosbbG","....boo.."],"switches":[{"at":[5,5],"group":0},{"at":[5,0],"group":1}],"bridges":[{"cells":[[6,5],[4,6]]},{"cells":[[7,5]]}],"par":49},
+  {"name":"First Warp","map":[".P........","Sooo....oo",".ooo....oo",".ooo....PG"],"portals":[{"a":[8,3],"b":[1,0]}],"tip":"Blue <b>warp portals</b> come in pairs. Stand the monolith <b>upright</b> on one and it pops out of the other.","par":11},
+  {"name":"Wormhole","map":[".o.......","oPoooG...","oooooo...","o...ooPoo","S....o..."],"portals":[{"a":[1,1],"b":[6,3]}],"par":13},
+  {"name":"Blink","map":[".o.oo.",".oooo.","GooooP",".PS..."],"portals":[{"a":[5,2],"b":[1,3]}],"par":17},
+  {"name":"Glass Gate","map":[".FoS.....","PoF......","....oFo..","..PFooFoo","...FFooG."],"portals":[{"a":[0,1],"b":[2,3]}],"tip":"Portals and glass together: the twin portal is always safe to land on.","par":21},
+  {"name":"Mirror Hall","map":["..oo..",".oFF..",".FooP.","SooF..","..oGFo",".PooFF","..Fooo"],"portals":[{"a":[1,5],"b":[4,2]}],"par":24},
+  {"name":"Starfall","map":[".FSo...o...","ooFF...ooP.",".oooP..Fo..",".......ooo.","........oFG","........oo."],"portals":[{"a":[4,2],"b":[9,1]}],"par":26},
+  {"name":"Far Side","map":[".......P..",".....FFooG",".....FFooo",".FFo.o..Fo","SooFoo..o.","..oooooooP"],"portals":[{"a":[9,5],"b":[7,0]}],"par":30},
 ];
 
 export const LEVELS: LevelDef[] = DATA.map(({ par: _p, ...d }) => d);

@@ -2,7 +2,7 @@
 
 **Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, and works offline.
 
-Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 37 puzzles in six chapters, and each chapter adds one new idea.
+Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 44 puzzles in seven chapters, and each chapter adds one new idea.
 
 **Play:** https://zach-shirley.github.io/upend/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
@@ -12,7 +12,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 
 - **Roll** with the arrow keys or WASD, the on-screen pad, or a swipe. The monolith is 1×1×2, so it alternates between standing and lying as it tips.
 - **Win** by standing it upright on the Well. If you roll off the edge, you go back a step and the move isn't counted.
-- **Stars** come from the move counter. Match the par (the solver's shortest solution) for ★★★, or stay within 1.5× par + 2 for ★★.
+- **Stars** come from the move counter. Match the par (the solver's shortest solution) for ★★★, or stay within 1.5× par + 2 for ★★. The HUD shows the stars you are on track for as you play.
 - **✦ Hint** runs the solver from where you are and lights up the next best move. **Z** undoes, **R** restarts, **Space** swaps cubes, **Esc** opens Levels.
 
 | Chapter | Levels | New idea |
@@ -23,6 +23,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 | Split | 21–25 | Split pads break it into two cubes, which rejoin when pushed side by side |
 | Eclipse | 26–30 | Everything together |
 | Gauntlet | 31–37 | The hardest puzzle of each kind, then mixed (par 34–49) |
+| Warp | 38–44 | Warp portals: stand upright on one and you reappear upright on its twin, first alone and then with glass |
 
 Progress (best moves per level) is saved in the browser. Levels unlock in order.
 
@@ -52,7 +53,7 @@ The project uses Vite, TypeScript and [three.js](https://threejs.org) (MIT).
 
 ## Verification
 
-- `npm test` runs 48 tests. The rules are checked first: rolling, falling, glass, both switch types, and splitting and merging. Then, **for every level**, the solver finds the shortest solution and checks that it equals the stored par. The test replays that solution move by move through the game rules and confirms it ends in a win. Further tests confirm that Ignition uses only plain floor, that every Glass level gets harder because of its glass, that no Circuit level can be finished without its bridges, and that no Split level can be finished without splitting.
+- `npm test` runs 57 tests. The rules are checked first: rolling, falling, glass, both switch types, and splitting and merging. Then, **for every level**, the solver finds the shortest solution and checks that it equals the stored par. The test replays that solution move by move through the game rules and confirms it ends in a win. Further tests confirm that Ignition uses only plain floor, that every Glass level gets harder because of its glass, that no Circuit level can be finished without its bridges, and that no Split level can be finished without splitting, and that every Warp level is unsolvable or more than 3 moves longer without its portals.
 - Real touch swipes (Chrome DevTools touch events, 390×844 phone emulation) solve level 1, and a short tap does not move the block (`scripts/swipe-check.mjs`).
 - In headless Chromium (Playwright, software WebGL), solutions were played through the real game UI on levels 1, 21 and 27, at 1280×800, 390×844 and 375×740. There was no sideways scroll at 375 px and no console errors. The service worker was also tested under `/play/upend/`.
 - A separate AI agent play-tested the live site in a browser.

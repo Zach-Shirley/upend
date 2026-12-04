@@ -13,7 +13,7 @@ let seed = SEED * 2654435761 >>> 0;
 const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
 const ri = (n: number) => Math.floor(rnd() * n);
 
-type G = { g: string[][]; sw: { x: number; y: number; heavy: boolean; group: number }[]; sp?: { x: number; y: number; a: [number, number]; b: [number, number] } };
+type G = { g: string[][]; sw: { x: number; y: number; heavy: boolean; group: number }[]; sp?: { x: number; y: number; a: [number, number]; b: [number, number] }; pt?: { a: [number, number]; b: [number, number] } };
 
 function toDef(G: G): LevelDef {
   const map = G.g.map(r => r.map(c => (c === 'c' ? 'b' : c)).join(''));
@@ -25,6 +25,7 @@ function toDef(G: G): LevelDef {
     def.bridges = groups.slice(0, Math.max(...G.sw.map(s => s.group)) + 1).map(cells => ({ cells }));
   }
   if (G.sp) def.splits = [{ at: [G.sp.x, G.sp.y], a: G.sp.a, b: G.sp.b }];
+  if (G.pt) def.portals = [{ a: G.pt.a, b: G.pt.b }];
   return def;
 }
 
@@ -41,7 +42,7 @@ function score(G: G): { s: number; par: number } {
   let s = TARGET >= 99 ? par : -Math.abs(par - TARGET) * 3;
   s -= Math.max(0, tiles - MAXT) * 2 + tiles * 0.05;
   const map = def.map;
-  if (mode === 'fragile' || mode === 'mix') {
+  if (mode === 'fragile' || mode === 'mix' || mode === 'warpglass') {
     const nf = G.g.flat().filter(c => c === 'F').length;
     if (nf < 3) s -= 10;
     const easy = solve(parseLevel({ ...def, map: map.map(r => r.replace(/F/g, 'o')) }), 400000);
@@ -55,6 +56,13 @@ function score(G: G): { s: number; par: number } {
     try { if (solve(parseLevel(L2), 400000)) s -= 30; } catch { s -= 30; }
     const nb = G.g.flat().filter(c => c === 'b' || c === 'c').length;
     if (nb < 1 || nb > 4) s -= 20;
+  }
+  if (G.pt) {
+    // portals must matter: as plain floor the level is unsolvable or clearly longer
+    const plain = solve(parseLevel({ ...def, map: map.map(r => r.replace(/P/g, 'o')), portals: undefined }), 400000);
+    if (plain && plain.moves <= par + 3) s -= 30;
+    const da = Math.abs(G.pt.a[0] - G.pt.b[0]) + Math.abs(G.pt.a[1] - G.pt.b[1]);
+    if (da < 4) s -= 10;
   }
   if (G.sp) {
     const L3 = { ...def, map: map.map(r => r.replace('T', 'o')), splits: undefined };
@@ -82,6 +90,11 @@ function blank(): G {
     for (let i = 0; i < 2; i++) { const [x, y] = free(); g[y][x] = 'b'; }
     if (mode === 'two') { const [x, y] = free(); g[y][x] = 'c'; }
   }
+  if (mode === 'warp' || mode === 'warpglass') {
+    const [ax, ay] = free(); g[ay][ax] = 'P';
+    const [bx, by] = free(); g[by][bx] = 'P';
+    G.pt = { a: [ax, ay], b: [bx, by] };
+  }
   if (mode === 'split' || (mode === 'mix' && rnd() < 0.3)) {
     const [x, y] = free(); g[y][x] = 'T';
     const [ax, ay] = free(); g[ay][ax] = 'o';
@@ -91,7 +104,7 @@ function blank(): G {
   return G;
 }
 
-function clone(G: G): G { return { g: G.g.map(r => [...r]), sw: G.sw.map(s => ({ ...s })), sp: G.sp && { ...G.sp, a: [...G.sp.a], b: [...G.sp.b] } }; }
+function clone(G: G): G { return { g: G.g.map(r => [...r]), sw: G.sw.map(s => ({ ...s })), sp: G.sp && { ...G.sp, a: [...G.sp.a], b: [...G.sp.b] }, pt: G.pt && { a: [...G.pt.a], b: [...G.pt.b] } }; }
 
 function mutate(G0: G): G {
   const G = clone(G0);
@@ -99,8 +112,9 @@ function mutate(G0: G): G {
   const k = rnd();
   const x = ri(W), y = ri(H), c = g[y][x];
   if (k < 0.7) {
-    if (c === '.') g[y][x] = (mode === 'fragile' || mode === 'mix') && rnd() < 0.3 ? 'F' : 'o';
-    else if (c === 'o') g[y][x] = (mode === 'fragile' || mode === 'mix') && rnd() < 0.3 ? 'F' : '.';
+    const glass = mode === 'fragile' || mode === 'mix' || mode === 'warpglass';
+    if (c === '.') g[y][x] = glass && rnd() < 0.3 ? 'F' : 'o';
+    else if (c === 'o') g[y][x] = glass && rnd() < 0.3 ? 'F' : '.';
     else if (c === 'F') g[y][x] = rnd() < 0.5 ? 'o' : '.';
   } else if (k < 0.8) {
     // move S or G
@@ -117,6 +131,8 @@ function mutate(G0: G): G {
     const cells: [number, number][] = [];
     g.forEach((r, yy) => r.forEach((cc, xx) => { if (cc === 'b' || cc === 'c') cells.push([xx, yy]); }));
     if (cells.length && (c === '.' || c === 'o')) { const [bx, by] = cells[ri(cells.length)]; g[y][x] = g[by][bx]; g[by][bx] = '.'; }
+  } else if (G.pt) {
+    if (c === '.' || c === 'o') { const t = rnd() < 0.5 ? G.pt.a : G.pt.b; g[t[1]][t[0]] = 'o'; t[0] = x; t[1] = y; g[y][x] = 'P'; }
   } else if (G.sp) {
     const which = ri(3);
     if (c === '.' || c === 'o') {

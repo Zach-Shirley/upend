@@ -146,6 +146,14 @@ export const sfx = {
     o.frequency.exponentialRampToValueAtTime(60, t + 0.85);
     noise(sfxBus, t, 0.8, 0.08, 'bandpass', 600, 0.6);
   },
+  warp() {
+    if (!ctx) return; const t = ctx.currentTime;
+    const o = tone(sfxBus, 900, t, 0.35, 0.12, 'sine', 0.005, 6000);
+    o.frequency.exponentialRampToValueAtTime(140, t + 0.28);
+    const o2 = tone(sfxBus, 160, t + 0.3, 0.4, 0.12, 'sine', 0.005, 6000);
+    o2.frequency.exponentialRampToValueAtTime(1100, t + 0.6);
+    tone(sfxBus, midi(88), t + 0.55, 0.5, 0.06, 'triangle');
+  },
   bump() {
     if (!ctx) return; const t = ctx.currentTime;
     tone(sfxBus, 120, t, 0.1, 0.2, 'square', 0.002, 500);
