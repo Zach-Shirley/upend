@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0a0508" />
+    <meta name="description" content="Upend: tip a sleek obsidian monolith end over end across floating platforms and drop it upright into the glowing Well. 30 handcrafted puzzles." />
+    <meta property="og:title" content="Upend" />
+    <meta property="og:description" content="Tip the monolith. Stand it in the Well. 30 puzzles." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Upend</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="hud-top">
+        <button class="round" id="to-levels" type="button" aria-label="Levels">☰</button>
+        <div class="title-pill"><small id="hud-chapter">Ignition</small><b id="hud-name">Level 1</b></div>
+        <div class="stat-pill"><small>Moves</small><b id="hud-moves">0</b><small class="par">par <span id="hud-par">0</span></small></div>
+      </div>
+      <div class="banner" id="banner"></div>
+      <div class="hud-bottom">
+        <div class="actions">
+          <button class="act" id="undo" type="button" title="Undo (Z)"><span>↶</span><small>Undo</small></button>
+          <button class="act" id="restart" type="button" title="Restart (R)"><span>⟲</span><small>Restart</small></button>
+          <button class="act" id="hint" type="button" title="Hint (H)"><span>✦</span><small>Hint</small></button>
+          <button class="act hot" id="swap" type="button" title="Swap (Space)" hidden><span>⇄</span><small>Swap</small></button>
+        </div>
+        <div class="dpad" id="dpad">
+          <button type="button" data-k="up" aria-label="Up">▲</button>
+          <button type="button" data-k="left" aria-label="Left">◀</button>
+          <button type="button" data-k="right" aria-label="Right">▶</button>
+          <button type="button" data-k="down" aria-label="Down">▼</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <div class="logo-mark" aria-hidden="true"><i></i></div>
+        <h1 class="logo">UPEND</h1>
+        <p class="tag">Tip the monolith. Stand it in the Well.</p>
+        <button class="btn primary" id="play" type="button">Play</button>
+        <button class="btn" id="levels-btn" type="button">Levels <span id="stars-total" class="muted"></span></button>
+        <button class="btn" id="how-btn" type="button">How to play</button>
+        <div class="toggles">
+          <button class="chip" id="music-btn" type="button" aria-pressed="true">♪ Music</button>
+          <button class="chip" id="sfx-btn" type="button" aria-pressed="true">🔊 Sound</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="overlay" id="levels" hidden>
+      <div class="panel wide">
+        <div class="panel-head"><button class="btn ghost small" id="levels-back" type="button">← Back</button><h2>Levels</h2><span class="muted" id="levels-stars"></span></div>
+        <div id="level-list"></div>
+      </div>
+    </section>
+
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <div class="panel-head"><button class="btn ghost small" id="how-back" type="button">← Back</button><h2>How to play</h2></div>
+        <ul class="how">
+          <li><b>Roll</b> the monolith with the arrow keys, WASD, the on-screen pad, or by swiping.</li>
+          <li>It tips end over end. Get it <b>standing upright</b> on the glowing <b>Well</b> to drop it in.</li>
+          <li>Roll off the edge and you rewind one move. Fewer moves earn more ★.</li>
+          <li><b class="c-glass">Glass</b> cracks if the monolith stands on its end there. Lying down is fine.</li>
+          <li><b class="c-amber">Round switches</b> work with any touch. <b class="c-amber">✚ Heavy switches</b> need it standing upright. They raise or lower bridges of the same colour.</li>
+          <li><b class="c-violet">Split pads</b> break it into two cubes. Swap between them with Space or ⇄, and push them side by side to rejoin.</li>
+          <li>Stuck? <b>✦ Hint</b> shows the next best move. <b>Z</b> undoes, <b>R</b> restarts.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="win" hidden>
+      <div class="panel">
+        <p class="kicker" id="win-kicker">Level 1 cleared</p>
+        <div class="win-stars" id="win-stars"></div>
+        <p class="tag" id="win-text"></p>
+        <button class="btn primary" id="win-next" type="button">Next level →</button>
+        <div class="row">
+          <button class="btn" id="win-replay" type="button">Replay</button>
+          <button class="btn" id="win-levels" type="button">Levels</button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

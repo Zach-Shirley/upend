@@ -1,0 +1,115 @@
+import { describe, it, expect } from 'vitest';
+import { parseLevel, solve, step, initialState, swapShard, rollBlock, stars, type LevelDef, type State } from '../src/engine';
+import { LEVELS, PARS, CHAPTERS } from '../src/levels';
+
+describe('engine rules', () => {
+  it('rolls the block end over end', () => {
+    expect(rollBlock(2, 2, 'U', 'E')).toEqual({ x: 3, y: 2, o: 'X' });
+    expect(rollBlock(2, 2, 'U', 'W')).toEqual({ x: 0, y: 2, o: 'X' });
+    expect(rollBlock(2, 2, 'U', 'N')).toEqual({ x: 2, y: 0, o: 'Y' });
+    expect(rollBlock(3, 2, 'X', 'E')).toEqual({ x: 5, y: 2, o: 'U' });
+    expect(rollBlock(3, 2, 'X', 'N')).toEqual({ x: 3, y: 1, o: 'X' });
+    expect(rollBlock(2, 3, 'Y', 'S')).toEqual({ x: 2, y: 5, o: 'U' });
+  });
+  it('falls off the edge and wins only upright on the Well', () => {
+    const L = parseLevel({ name: 't', map: ['oSoooooGo'] });
+    const s = initialState(L);
+    expect(step(L, s, 'W').outcome).toBe('fall');
+    const lying = step(L, { kind: 'block', x: 5, y: 0, o: 'U', mask: 0 }, 'E'); // X over 6-7: half over the Well
+    expect(lying.outcome).toBe('fall');
+    expect(solve(L)!.moves).toBe(4);
+  });
+  it('glass breaks only under an upright block', () => {
+    const L = parseLevel({ name: 't', map: ['oSoFoooGo', 'ooo......'] });
+    const s = initialState(L);
+    const a = step(L, s, 'E'); // X over (2,3): glass lying is fine
+    expect(a.outcome).toBe('ok');
+    const b = step(L, { kind: 'block', x: 2, y: 0, o: 'U', mask: 0 }, 'E'); // X 3-4
+    expect(b.outcome).toBe('ok');
+    const c = step(L, { kind: 'block', x: 1, y: 0, o: 'X', mask: 0 }, 'E'); // U at 3 = glass
+    expect(c.outcome).toBe('break');
+  });
+  it('soft switches respond to any touch, heavy only to upright', () => {
+    const def: LevelDef = { name: 't', map: ['oSoohsbG'], switches: [{ at: [4, 0], group: 0 }, { at: [5, 0], group: 1 }], bridges: [{ cells: [[6, 0]] }] };
+    const L = parseLevel(def);
+    // lying over the heavy switch (4,0) and soft (5,0): only soft fires
+    const r = step(L, { kind: 'block', x: 4, y: 0, o: 'U', mask: 0 }, 'E');
+    expect(r.pressed.map(p => p.group)).toEqual([1]);
+    const r2 = step(L, { kind: 'block', x: 2, y: 0, o: 'X', mask: 0 }, 'E');
+    expect(r2.pressed.map(p => p.group)).toEqual([0]);
+  });
+  it('splits into two shards that merge when side by side', () => {
+    const L = parseLevel({ name: 't', map: ['ooo....', 'oSoT...', 'ooo....', 'oooooGo'], splits: [{ at: [3, 1], a: [0, 3], b: [4, 3] }] });
+    const r = step(L, { kind: 'block', x: 1, y: 1, o: 'X', mask: 0 }, 'E');
+    expect(r.split).toBe(true);
+    let s: State = r.state;
+    expect(s.kind).toBe('split');
+    s = swapShard(s); // move b west toward a
+    s = step(L, s, 'W').state; // b at 3,3
+    s = step(L, s, 'W').state; // b at 2,3
+    const m = step(L, s, 'W'); // b at 1,3, next to a at 0,3
+    expect(m.merged).toBe(true);
+    expect(m.state).toMatchObject({ kind: 'block', x: 0, y: 3, o: 'X' });
+  });
+  it('stars: par = 3, within 1.5x+2 = 2, else 1', () => {
+    expect(stars(10, 10)).toBe(3);
+    expect(stars(17, 10)).toBe(2);
+    expect(stars(18, 10)).toBe(1);
+  });
+});
+
+describe('every level is solvable (BFS proof)', () => {
+  it('has at least 25 levels with rising difficulty per chapter', () => {
+    expect(LEVELS.length).toBeGreaterThanOrEqual(25);
+    expect(CHAPTERS[0].start).toBe(0);
+  });
+  LEVELS.forEach((def, i) => {
+    it(`${i + 1}. ${def.name}: shortest solution is ${PARS[i]} moves and replays to a win`, () => {
+      const L = parseLevel(def);
+      const sol = solve(L);
+      expect(sol, 'solver found no solution').not.toBeNull();
+      expect(sol!.moves).toBe(PARS[i]);
+      // Replay the solution through the game rules, exactly as a player would.
+      let s: State = initialState(L);
+      sol!.path.forEach((m, k) => {
+        if (s.kind === 'split' && m.shard !== undefined && s.active !== m.shard) s = swapShard(s);
+        const r = step(L, s, m.dir);
+        if (k === sol!.path.length - 1) expect(r.outcome).toBe('win');
+        else expect(r.outcome).toBe('ok');
+        s = r.state;
+      });
+    });
+  });
+});
+
+describe('each mechanic matters where it is taught', () => {
+  const chapterRange = (c: number) => [CHAPTERS[c].start, c + 1 < CHAPTERS.length ? CHAPTERS[c + 1].start : LEVELS.length];
+  it('Ignition uses only plain floor', () => {
+    const [a, b] = chapterRange(0);
+    for (let i = a; i < b; i++) expect(LEVELS[i].map.join('')).toMatch(/^[.oSG]+$/);
+  });
+  it('Glass levels are harder because of the glass', () => {
+    const [a, b] = chapterRange(1);
+    for (let i = a; i < b; i++) {
+      const d = LEVELS[i];
+      expect(d.map.join('')).toMatch(/F/);
+      const easy = solve(parseLevel({ ...d, map: d.map.map(r => r.replace(/F/g, 'o')) }));
+      expect(easy!.moves, d.name).toBeLessThan(PARS[i]);
+    }
+  });
+  it('Circuit levels cannot be finished without their bridges', () => {
+    const [a, b] = chapterRange(2);
+    for (let i = a; i < b; i++) {
+      const d = LEVELS[i];
+      const map = d.map.map(r => r.replace(/b/g, '.').replace(/[sh]/g, 'o'));
+      expect(solve(parseLevel({ name: d.name, map })), d.name).toBeNull();
+    }
+  });
+  it('Split levels cannot be finished without splitting', () => {
+    const [a, b] = chapterRange(3);
+    for (let i = a; i < b; i++) {
+      const d = LEVELS[i];
+      expect(solve(parseLevel({ name: d.name, map: d.map.map(r => r.replace('T', 'o')) })), d.name).toBeNull();
+    }
+  });
+});

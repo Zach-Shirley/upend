@@ -1,0 +1,52 @@
+// Level order, names and tips. `src` is either a hand-made LevelDef or the id of a generator result in gen-out/.
+// Generator results were made by scripts/gen.ts (simulated annealing scored by the solver) and then picked by hand.
+import type { LevelDef } from '../src/engine';
+
+type Entry = { src: string | LevelDef; name: string; tip?: string; edit?: (d: LevelDef) => void };
+const hand = (map: string[]): LevelDef => ({ name: '', map });
+
+export const CHAPTERS = [
+  { name: 'Ignition', blurb: 'Learn to roll', start: 0 },
+  { name: 'Glass', blurb: 'Fragile floors', start: 8 },
+  { name: 'Circuit', blurb: 'Switches and bridges', start: 13 },
+  { name: 'Split', blurb: 'Two cubes, one goal', start: 20 },
+  { name: 'Eclipse', blurb: 'Everything at once', start: 25 },
+];
+
+export const MANIFEST: Entry[] = [
+  // Ignition
+  { src: hand(['ooo......', 'oSoooooGo', 'ooo......']), name: 'First Tip', tip: 'Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the monolith upright on the glowing <b>Well</b>.' },
+  { src: hand(['ooo.......', 'oSoooo....', 'ooooooo...', '...ooooo..', '....ooooo.', '.....ooGo.', '......ooo.']), name: 'The Bend', tip: 'Lying down, it rolls sideways too. Line it up so it lands <b>upright</b> on the Well.' },
+  { src: 'p1', name: 'Courtyard' },
+  { src: 'p2', name: 'Sidestep', tip: 'Off the edge? No problem: you rewind one move. Try <b>✦ Hint</b> if you get stuck.' },
+  { src: 'p3', name: 'Long Drop' },
+  { src: 'p4', name: 'Switchback' },
+  { src: 'p7', name: 'Crown' },
+  { src: 'p5', name: 'Narrows' },
+  // Glass
+  { src: 'f1', name: 'Glasswork', tip: 'Orange <b>glass</b> holds the monolith lying down, but <b>cracks</b> if it stands upright on it.' },
+  { src: 'f2', name: 'Hairline' },
+  { src: 'f5', name: 'Fault Lines' },
+  { src: 'f4', name: 'Shatterpoint' },
+  { src: 'f6', name: 'Glass Garden' },
+  // Circuit
+  { src: 's1', name: 'First Spark', tip: 'Roll onto the <b>round switch</b> to raise the bridge of the <b>same colour</b>. Press again to lower it.' },
+  { src: 's2', name: 'Drawbridge' },
+  { src: 's4', name: 'Relay' },
+  { src: 'h1', name: 'Heavy Hand', tip: 'A <b>✚ heavy switch</b> only works if the monolith <b>stands upright</b> on it.' },
+  { src: 'h3', name: 'Pressure' },
+  { src: 't3', name: 'Two Keys', tip: 'Two switches, two colours. Each one moves only its own bridge.' },
+  { src: 't4', name: 'Interlock' },
+  // Split
+  { src: 'x1', name: 'Fracture', tip: 'Stand upright on the purple <b>split pad</b> to break into two cubes. <b>Space</b> or <b>⇄</b> swaps cubes. Push them side by side to rejoin.' },
+  { src: 'x2', name: 'Twin Paths' },
+  { src: 'x5', name: 'Rendezvous' },
+  { src: 'x6', name: 'Far Apart' },
+  { src: 'x7', name: 'Reunion' },
+  // Eclipse
+  { src: 'm4', name: 'Embers', tip: 'The final chapter mixes everything you have learned.' },
+  { src: 'm5', name: 'Eclipse' },
+  { src: 'p6', name: 'Labyrinth' },
+  { src: 'm6', name: 'Undertow' },
+  { src: 'm7', name: 'Event Horizon' },
+];

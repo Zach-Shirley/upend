@@ -1,0 +1,10 @@
+// mode=split par=83 score=80.8
+{"name":"gen","map":["..ooooo......","oooo.oooooooo","ooo......ooo.","ooooS...ooTo.","...o.......o.",".ooo.......o.",".o........Goo","oo..........."],"splits":[{"at":[10,3],"a":[1,7],"b":[0,7]}],"par":83}
+//  ..ooooo......
+//  oooo.oooooooo
+//  ooo......ooo.
+//  ooooS...ooTo.
+//  ...o.......o.
+//  .ooo.......o.
+//  .o........Goo
+//  oo...........

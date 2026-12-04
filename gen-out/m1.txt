@@ -1,0 +1,9 @@
+// mode=mix par=92 score=87.8
+{"name":"gen","map":["..ooooooS...","Foo.........","oFhoT..oFoo.","ooFo.ooF..F.","Fo.bbF....o.","o..ooF..oFF.","oo....GFo..."],"switches":[{"at":[2,2],"group":0}],"bridges":[{"cells":[[3,4],[4,4]]}],"splits":[{"at":[4,2],"a":[6,0],"b":[1,6]}],"par":92}
+//  ..ooooooS...
+//  Foo.........
+//  oFhoT..oFoo.
+//  ooFo.ooF..F.
+//  Fo.bbF....o.
+//  o..ooF..oFF.
+//  oo....GFo...
