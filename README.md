@@ -2,7 +2,7 @@
 
 **Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, and works offline.
 
-Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 52 puzzles in eight chapters, and each chapter adds one new idea.
+Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 60 puzzles in nine chapters, and each chapter adds one new idea.
 
 **Play:** https://zach-shirley.github.io/upend/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
@@ -25,6 +25,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 | Gauntlet | 31–37 | The hardest puzzle of each kind, then mixed (par 34–49) |
 | Warp | 38–44 | Warp portals: stand upright on one and you reappear upright on its twin, first alone and then with glass |
 | Relay | 45–52 | Portals and switches together: warp onto a switch, or past a bridge that is still closed |
+| Apex | 53–60 | The longest puzzles in the game: portals with glass and switches (par 30–63) |
 
 Progress (best moves per level) is saved in the browser. Levels unlock in order.
 
@@ -56,7 +57,7 @@ The project uses Vite, TypeScript and [three.js](https://threejs.org) (MIT).
 
 ## Verification
 
-- `npm test` runs 69 tests. The rules are checked first: rolling, falling, glass, both switch types, and splitting and merging. Then, **for every level**, the solver finds the shortest solution and checks that it equals the stored par. The test replays that solution move by move through the game rules and confirms it ends in a win. Further tests confirm that Ignition uses only plain floor, that every Glass level gets harder because of its glass, that no Circuit level can be finished without its bridges, and that no Split level can be finished without splitting, and that every Warp level is unsolvable or more than 3 moves longer without its portals, and that every Relay level needs both its portals and its bridges. Every daily puzzle is re-solved at its stored par, and a framing test checks that every level and daily puzzle fits on phone and desktop screens.
+- `npm test` runs 77 tests. The rules are checked first: rolling, falling, glass, both switch types, and splitting and merging. Then, **for every level**, the solver finds the shortest solution and checks that it equals the stored par. The test replays that solution move by move through the game rules and confirms it ends in a win. Further tests confirm that Ignition uses only plain floor, that every Glass level gets harder because of its glass, that no Circuit level can be finished without its bridges, and that no Split level can be finished without splitting, and that every Warp level is unsolvable or more than 3 moves longer without its portals, and that every Relay level needs both its portals and its bridges. Every daily puzzle is re-solved at its stored par, and a framing test checks that every level and daily puzzle fits on phone and desktop screens.
 - Real touch swipes (Chrome DevTools touch events, 390×844 phone emulation) solve level 1, and a short tap does not move the block (`scripts/swipe-check.mjs`).
 - In headless Chromium (Playwright, software WebGL), solutions were played through the real game UI on levels 1, 21 and 27, at 1280×800, 390×844 and 375×740. There was no sideways scroll at 375 px and no console errors. The service worker was also tested under `/play/upend/`.
 - A separate AI agent play-tested the live site in a browser.

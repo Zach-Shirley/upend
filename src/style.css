@@ -149,11 +149,32 @@ h2 { margin: 0; }
 .dpad [data-k='right'] { grid-area: 2 / 3; } .dpad [data-k='down'] { grid-area: 3 / 2; }
 
 /* win */
+#win .panel { animation: winIn 0.55s cubic-bezier(.2, .9, .3, 1.15) both; }
+@keyframes winIn { from { transform: translateY(14px) scale(0.86); opacity: 0; } to { transform: none; opacity: 1; } }
 .win-stars { font-size: 46px; letter-spacing: 8px; }
 .win-stars span { color: rgba(255, 255, 255, 0.14); display: inline-block; }
-.win-stars span.on { color: #ffcf5a; text-shadow: 0 0 18px rgba(255, 207, 90, 0.7); animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1) both; }
-.win-stars span:nth-child(2) { animation-delay: 0.15s; } .win-stars span:nth-child(3) { animation-delay: 0.3s; }
-@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+.win-stars span.on { color: #ffcf5a; text-shadow: 0 0 18px rgba(255, 207, 90, 0.7); animation: pop 0.55s cubic-bezier(.2, 1.6, .4, 1) both, starGlow 1.6s ease-in-out 1.2s 2; }
+.win-stars span:nth-child(1) { animation-delay: 0.35s, 1.2s; }
+.win-stars span:nth-child(2) { animation-delay: 0.6s, 1.45s; }
+.win-stars span:nth-child(3) { animation-delay: 0.85s, 1.7s; }
+@keyframes pop { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 70% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes starGlow { 0%, 100% { text-shadow: 0 0 18px rgba(255, 207, 90, 0.7); } 50% { text-shadow: 0 0 30px rgba(255, 220, 120, 1), 0 0 8px rgba(255, 255, 255, 0.6); } }
+
+.lvl.next { animation: nextPulse 2.2s ease-in-out infinite; }
+@keyframes nextPulse { 0%, 100% { box-shadow: 0 0 14px rgba(255, 45, 85, 0.3); } 50% { box-shadow: 0 0 30px rgba(255, 45, 85, 0.65); } }
+
+.btn.daily { position: relative; overflow: hidden; }
+.btn.daily::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  transform: skewX(-18deg); animation: sheen 4.5s ease-in-out infinite;
+}
+@keyframes sheen { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #win .panel, .win-stars span.on, .lvl.next, .btn.daily::after { animation: none !important; }
+  .btn.daily::after { display: none; }
+}
 
 @media (max-width: 420px) {
   .act { width: 48px; height: 52px; border-radius: 16px; }

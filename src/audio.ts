@@ -172,12 +172,20 @@ export const sfx = {
   },
   win() {
     if (!ctx) return; const t = ctx.currentTime;
-    [62, 69, 74, 77, 81, 86].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.09, 1.4, 0.12, 'triangle', 0.005, 5000));
-    const o = tone(sfxBus, 90, t, 1.0, 0.25, 'sine', 0.01, 400);
-    o.frequency.exponentialRampToValueAtTime(40, t + 0.9);
+    // rising D-major arpeggio, then a soft shimmer tail
+    [62, 66, 69, 74, 78, 81, 86].forEach((n, i) => {
+      tone(sfxBus, midi(n), t + i * 0.075, 0.55, 0.1, 'triangle', 0.006, 4800);
+      tone(sfxBus, midi(n + 12), t + i * 0.075 + 0.02, 0.4, 0.025, 'sine', 0.006, 6000);
+    });
+    const e = t + 7 * 0.075;
+    [74, 81, 86, 90].forEach(n => tone(sfxBus, midi(n), e, 0.65, 0.07, 'sine', 0.02, 6000));
+    [93, 98, 102].forEach((n, i) => tone(sfxBus, midi(n), e + 0.05 + i * 0.07, 0.4, 0.025, 'sine', 0.01, 8000));
+    const o = tone(sfxBus, 90, t, 0.7, 0.2, 'sine', 0.01, 400);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.6);
   },
   ui() {
     if (!ctx) return; const t = ctx.currentTime;
-    tone(sfxBus, midi(81), t, 0.12, 0.08, 'triangle');
+    tone(sfxBus, midi(88), t, 0.07, 0.045, 'sine', 0.002, 5000);
+    tone(sfxBus, midi(95), t + 0.012, 0.05, 0.015, 'sine', 0.002, 6000);
   },
 };

@@ -211,6 +211,7 @@ function undo() {
   view.setState(state);
   sfx.ui();
   clearHint();
+  banner('', 0);
   updateHud();
 }
 
@@ -408,6 +409,7 @@ document.querySelectorAll<HTMLButtonElement>('.dpad button').forEach(b => {
 window.addEventListener('keydown', e => {
   const k = e.key;
   if (!$('win').hidden && dailyDay !== null && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }
+  if (!$('win').hidden && (k === 'r' || k === 'R')) { $('win-replay').click(); return; }
   if (!$('win').hidden && (k === 'Enter' || k === ' ')) { e.preventDefault(); $('win-next').click(); return; }
   if (k === 'Escape') { if (playing) { $('hud').hidden = true; openLevels(); } else if (!$('levels').hidden || !$('how').hidden) openMenu(); return; }
   if (!playing) return;

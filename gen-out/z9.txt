@@ -1,0 +1,9 @@
+// mode=mix par=70 score=76.4
+{"name":"gen","map":["...........","........S..",".......Foo.","F....hooF..","oo...oFoFoo","GF....oFo..","TooboFb...."],"switches":[{"at":[5,3],"group":0}],"bridges":[{"cells":[[3,6],[6,6]]}],"splits":[{"at":[0,6],"a":[9,2],"b":[10,4]}],"par":70}
+//  ...........
+//  ........S..
+//  .......Foo.
+//  F....hooF..
+//  oo...oFoFoo
+//  GF....oFo..
+//  TooboFb....

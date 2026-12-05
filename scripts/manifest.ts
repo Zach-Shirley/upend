@@ -14,6 +14,7 @@ export const CHAPTERS = [
   { name: 'Gauntlet', blurb: 'For the brave', start: 30 },
   { name: 'Warp', blurb: 'A new trick: portals', start: 37 },
   { name: 'Relay', blurb: 'Portals meet switches', start: 44 },
+  { name: 'Apex', blurb: 'The summit', start: 52 },
 ];
 
 export const MANIFEST: Entry[] = [
@@ -77,4 +78,13 @@ export const MANIFEST: Entry[] = [
   { src: 'r10', name: 'Static' },
   { src: 'r6', name: 'Long Wave' },
   { src: 'r11', name: 'Final Relay' },
+  // Apex: the longest puzzles in the game, portals with glass and switches
+  { src: 'z5', name: 'Ascent', tip: 'The Apex: the longest puzzles in the game. Take your time, and use Undo freely.' },
+  { src: 'z11', name: 'Thin Air' },
+  { src: 'z8', name: 'Ridge' },
+  { src: 'z4', name: 'Crevasse' },
+  { src: 'z2', name: 'Ice Wall' },
+  { src: 'z3', name: 'Switchback' },
+  { src: 'z10', name: 'Summit Gate' },
+  { src: 'z1', name: 'Apex' },
 ];

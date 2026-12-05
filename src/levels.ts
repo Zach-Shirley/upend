@@ -42,6 +42,11 @@ export const CHAPTERS = [
     "name": "Relay",
     "blurb": "Portals meet switches",
     "start": 44
+  },
+  {
+    "name": "Apex",
+    "blurb": "The summit",
+    "start": 52
   }
 ];
 
@@ -98,6 +103,14 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Static","map":[".........Gbo","..o..oPSoboo","..ooooo.....","ooPo........","hoo.........","ooo........."],"switches":[{"at":[0,4],"group":0}],"bridges":[{"cells":[[10,0],[9,1]]}],"portals":[{"a":[6,1],"b":[2,3]}],"par":24},
   {"name":"Long Wave","map":["..ooo...o..","ooSPo..bb..","oooo...ooo.",".h.....oPoG"],"switches":[{"at":[1,3],"group":0}],"bridges":[{"cells":[[7,1],[8,1]]}],"portals":[{"a":[8,3],"b":[3,1]}],"par":26},
   {"name":"Final Relay","map":["..P..S.....","..o..o...oh","..o.ooboooo",".ooooo..ooo","Gob..o.ooo.",".......oooP"],"switches":[{"at":[10,1],"group":0}],"bridges":[{"cells":[[6,2],[2,4]]}],"portals":[{"a":[10,5],"b":[2,0]}],"par":44},
+  {"name":"Ascent","map":["....FFoFo","...PoSFoF","F......oF","FooooFooo","oFP......",".ooG....."],"portals":[{"a":[3,1],"b":[2,4]}],"tip":"The Apex: the longest puzzles in the game. Take your time, and use Undo freely.","par":30},
+  {"name":"Thin Air","map":[".SF.P....","PoFFo....",".oooFo...","....FFo..","....oFooG",".....oFo.","......oo."],"portals":[{"a":[4,0],"b":[0,1]}],"par":32},
+  {"name":"Ridge","map":[".S....oo..",".F.o.GooF.",".oFo..oooo","PoFo..Fooo",".oFo.....P",".o........"],"portals":[{"a":[9,4],"b":[0,3]}],"par":33},
+  {"name":"Crevasse","map":["..b.o...","....ooP.","ooPoooo.","oo..oo..","o...oSbG","h....o.."],"switches":[{"at":[0,5],"group":0}],"bridges":[{"cells":[[2,0],[6,4]]}],"portals":[{"a":[6,1],"b":[2,2]}],"par":37},
+  {"name":"Ice Wall","map":["FoG........","oooooo..ooP","o...ooFFooo","F...ooFoFo.","S...FF.....","....oF.....","PoooFF....."],"portals":[{"a":[0,6],"b":[10,1]}],"par":38},
+  {"name":"Switchback","map":["oF........","oSo.ooosoG","oooFooFF..","Fob..ob...","o........."],"switches":[{"at":[7,1],"group":0}],"bridges":[{"cells":[[2,3],[6,3]]}],"par":44},
+  {"name":"Summit Gate","map":["P..ooo..","o..ooo..","o....o..","obooooo.","..b.ho..","....PSo.","...Goooo"],"switches":[{"at":[4,4],"group":0}],"bridges":[{"cells":[[1,3],[2,4]]}],"portals":[{"a":[4,5],"b":[0,0]}],"par":46},
+  {"name":"Apex","map":[".oSob..ooo","ooooo.Gooo","ooo.b.oPo.","oo..oooo..","ooP..oo...",".....os..."],"switches":[{"at":[6,5],"group":0}],"bridges":[{"cells":[[4,0],[4,2]]}],"portals":[{"a":[7,2],"b":[2,4]}],"par":63},
 ];
 
 export const LEVELS: LevelDef[] = DATA.map(({ par: _p, ...d }) => d);
