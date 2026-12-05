@@ -364,7 +364,7 @@ function openMenu() {
   $('stars-total').textContent = `★ ${totalStars()}/${LEVELS.length * 3}`;
   $('play').textContent = progress.best[0] ? `Continue · Level ${unlockedUpTo() + 1}` : 'Play';
   const t = todayNum(), n = streak();
-  $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.best[t] ? `✓ ${daily.best[t]} moves` : `#${t}`}${n ? ` · 🔥${n}` : ''}</span>`;
+  $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.best[t] ? `✓ Done · ${daily.best[t]} moves` : `#${t}`}${n ? ` · 🔥${n} day${n === 1 ? '' : 's'}` : ''}</span><small class="sub">${daily.best[t] ? 'Come back tomorrow for a new one' : 'A new puzzle every day, the same for everyone'}</small>`;
   showOnly('menu');
 }
 function openLevels() {
@@ -374,7 +374,7 @@ function openLevels() {
   showOnly('levels');
   // Jump to the next level to play, so later chapters aren't hidden below the fold.
   const next = document.querySelector('#level-list .lvl.next') || document.querySelectorAll('#level-list .lvl:not(.locked)')[unlockedUpTo()];
-  next?.closest('.chapter')?.scrollIntoView({ block: 'start' });
+  if (next && unlockedUpTo() > 0) next.scrollIntoView({ block: 'center' });
 }
 
 $('play').addEventListener('click', () => { unlock(); sfx.ui(); startLevel(unlockedUpTo()); });

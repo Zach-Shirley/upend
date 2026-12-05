@@ -28,7 +28,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 
 Progress (best moves per level) is saved in the browser. Levels unlock in order.
 
-**Daily puzzle:** the menu also offers one extra puzzle a day, the same for everyone, picked by date from a pool of solver-proven puzzles (`src/daily.ts`, built by `scripts/build-daily.ts` from generator output). Solving on consecutive days builds a streak, and the win card shares a spoiler-free result line (stars, moves, par, hint-free, streak).
+**Daily puzzle:** the menu also offers one extra puzzle a day, the same for everyone, picked by date from a pool of 88 solver-proven puzzles (about three months before it repeats) (`src/daily.ts`, built by `scripts/build-daily.ts` from generator output). Solving on consecutive days builds a streak, and the win card shares a spoiler-free result line (stars, moves, par, hint-free, streak).
 
 ## Run it locally
 

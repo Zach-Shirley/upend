@@ -1,0 +1,7 @@
+// mode=fragile par=18 score=6.8
+{"name":"gen","map":["......ooF..",".....GFoF..",".....FooF..","....SFFFooF","..........."],"par":18}
+//  ......ooF..
+//  .....GFoF..
+//  .....FooF..
+//  ....SFFFooF
+//  ...........

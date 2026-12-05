@@ -1,0 +1,8 @@
+// mode=warpsw par=14 score=-1.4
+{"name":"gen","map":["...........",".....P.....","...oob...o.","....bo...oo","oSoooo...oo","..oos..GoPo"],"switches":[{"at":[4,5],"group":0}],"bridges":[{"cells":[[5,2],[4,3]]}],"portals":[{"a":[5,1],"b":[9,5]}],"par":14}
+//  ...........
+//  .....P.....
+//  ...oob...o.
+//  ....bo...oo
+//  oSoooo...oo
+//  ..oos..GoPo

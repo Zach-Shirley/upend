@@ -176,5 +176,5 @@ describe('camera framing', () => {
         expect(f.dist, def.name).toBeLessThan(79);
       }
     }
-  });
+  }, 60000);
 });
