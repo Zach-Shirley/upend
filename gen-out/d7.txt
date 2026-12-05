@@ -1,0 +1,7 @@
+// mode=mix par=20 score=7.0
+{"name":"gen","map":[".....F.so","....obFoF","....FoFFS","...Gobo..","........."],"switches":[{"at":[7,0],"group":0}],"bridges":[{"cells":[[5,1],[5,3]]}],"par":20}
+//  .....F.so
+//  ....obFoF
+//  ....FoFFS
+//  ...Gobo..
+//  .........

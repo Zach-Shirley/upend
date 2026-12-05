@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseLevel, solve, step, initialState, swapShard, rollBlock, stars, type LevelDef, type State } from '../src/engine';
 import { LEVELS, PARS, CHAPTERS } from '../src/levels';
+import { DAILY } from '../src/daily';
 
 describe('engine rules', () => {
   it('rolls the block end over end', () => {
@@ -140,6 +141,40 @@ describe('each mechanic matters where it is taught', () => {
     for (let i = a; i < b; i++) {
       const d = LEVELS[i];
       expect(solve(parseLevel({ name: d.name, map: d.map.map(r => r.replace('T', 'o')) })), d.name).toBeNull();
+    }
+  });
+});
+
+describe('daily puzzle pool', () => {
+  it('has at least 30 puzzles, each solvable at its stored par', () => {
+    expect(DAILY.length).toBeGreaterThanOrEqual(30);
+    for (const d of DAILY) {
+      const sol = solve(parseLevel(d));
+      expect(sol, JSON.stringify(d.map)).not.toBeNull();
+      expect(sol!.moves).toBe(d.par);
+      expect(d.par).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it('no daily puzzle repeats a campaign map', () => {
+    const campaign = new Set(LEVELS.map(l => l.map.join('/')));
+    for (const d of DAILY) expect(campaign.has(d.map.join('/'))).toBe(false);
+  });
+});
+
+describe('camera framing', () => {
+  it('fits every level and daily puzzle on a phone and a desktop screen', async () => {
+    const { fitCamera } = await import('../src/framing');
+    for (const def of [...LEVELS, ...DAILY]) {
+      const L = parseLevel(def);
+      let a = 1e9, b = -1, c = 1e9, d = -1; const cells: [number, number][] = [];
+      for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.tiles[y * L.w + x] !== 'void') { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); cells.push([x, y]); }
+      const centred = cells.map(([x, y]) => [x - (a + b) / 2, y - (c + d) / 2] as [number, number]);
+      for (const aspect of [390 / 844, 375 / 740, 1280 / 800]) {
+        const f = fitCamera(centred, aspect);
+        expect(f.extent.xmax, def.name).toBeLessThanOrEqual(0.97);
+        expect(f.extent.ymin, def.name).toBeGreaterThanOrEqual(aspect < 0.8 ? -0.61 : -0.83);
+        expect(f.dist, def.name).toBeLessThan(79);
+      }
     }
   });
 });

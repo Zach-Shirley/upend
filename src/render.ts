@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { fitCamera } from './framing';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { type Level, type State, type Dir, type Orient, blockCells, solid } from './engine';
 
@@ -356,25 +357,11 @@ export class View {
 
   frameCamera() {
     const L = this.L!;
-    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
-    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-      if (L.tiles[y * L.w + x] === 'void') continue;
-      minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y);
-    }
-    const spanX = maxx - minx + 2.8, spanZ = maxy - miny + 2.6;
-    const aspect = this.w / this.h;
-    const vfov = (this.camera.fov * Math.PI) / 180;
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const fit = (sx: number, sz: number) => Math.max((sx / 2) / Math.tan(hfov / 2) + 0.8, (sz * 0.85 / 2) / Math.tan(vfov / 2) + 2.5, aspect < 0.8 ? 7 : 9);
-    // On tall screens, turn the camera a quarter if the level's long side fits better that way.
-    const d0 = fit(spanX, spanZ), d1 = fit(spanZ, spanX);
-    const turned = d1 < d0 * 0.85;
-    const dist = turned ? d1 : d0;
-    const pitch = 0.92, yaw = (turned ? -Math.PI / 2 : 0) - 0.16;
-    // Aim slightly toward the camera on tall screens so the board clears the bottom controls.
-    const lift = aspect < 0.8 ? 0.6 : 0.3;
-    this.camLook.set(Math.sin(yaw) * lift, -0.2, Math.cos(yaw) * lift);
-    this.camBase.set(Math.sin(yaw) * Math.cos(pitch) * dist + this.camLook.x, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist + this.camLook.z);
+    const cells: [number, number][] = [];
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.tiles[y * L.w + x] !== 'void') { const c = this.cellPos(x, y); cells.push([c.x, c.z]); }
+    const f = fitCamera(cells, this.w / this.h, this.camera.fov);
+    this.camLook.copy(f.look);
+    this.camBase.copy(f.pos);
   }
 
   /** Screen-space direction of each grid move, for swipe mapping. */

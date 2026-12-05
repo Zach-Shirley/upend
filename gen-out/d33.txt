@@ -1,0 +1,8 @@
+// mode=warpglass par=18 score=6.8
+{"name":"gen","map":["S.....o..","o.oooooG.","o.FFooo..","P.ooF.P..","...o.....","........."],"portals":[{"a":[6,3],"b":[0,3]}],"par":18}
+//  S.....o..
+//  o.oooooG.
+//  o.FFooo..
+//  P.ooF.P..
+//  ...o.....
+//  .........

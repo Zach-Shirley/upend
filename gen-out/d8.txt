@@ -1,0 +1,7 @@
+// mode=warp par=20 score=-1.1
+{"name":"gen","map":[".........S",".....P...P","....ooooGo",".....ooooo",".....o.ooo"],"portals":[{"a":[9,1],"b":[5,1]}],"par":20}
+//  .........S
+//  .....P...P
+//  ....ooooGo
+//  .....ooooo
+//  .....o.ooo

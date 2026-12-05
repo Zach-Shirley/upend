@@ -28,6 +28,8 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 
 Progress (best moves per level) is saved in the browser. Levels unlock in order.
 
+**Daily puzzle:** the menu also offers one extra puzzle a day, the same for everyone, picked by date from a pool of solver-proven puzzles (`src/daily.ts`, built by `scripts/build-daily.ts` from generator output). Solving on consecutive days builds a streak, and the win card shares a spoiler-free result line (stars, moves, par, hint-free, streak).
+
 ## Run it locally
 
 ```
@@ -48,13 +50,13 @@ The project uses Vite, TypeScript and [three.js](https://threejs.org) (MIT).
 - `src/engine.ts` holds the game rules with no rendering: rolling, glass, switches and bridges, splitting and merging. It also contains a breadth-first **solver**. The game, the hint button, the tests and the level tools all share this one file.
 - `scripts/gen.ts` is a level design helper. It runs simulated annealing over small grids and scores each one with the solver. The score rewards a target solution length, and it penalises layouts where the chapter's mechanic doesn't matter. `scripts/manifest.ts` picks, orders and names the levels.
 - `scripts/build-levels.ts` crops each level, solves it and records the par in `src/levels.ts`.
-- `src/render.ts` draws the stage. Tiles are rounded slabs with glowing inset edges. The monolith is a clear-coated rounded block with emissive seams. The scene adds bloom, a light beam over the Well, drifting embers and a camera swoop at the start of each level. On tall screens the camera turns a quarter if that fits the level better, and swipes and the pad always follow on-screen directions.
+- `src/render.ts` draws the stage. Tiles are rounded slabs with glowing inset edges. The monolith is a clear-coated rounded block with emissive seams. The scene adds bloom, a light beam over the Well, drifting embers and a camera swoop at the start of each level. The camera (`src/framing.ts`) finds the closest view that keeps every tile inside the safe part of the screen, clear of the HUD and the phone controls, and turns a quarter when that fits the level better, and swipes and the pad always follow on-screen directions.
 - All music and sound effects are synthesised in code with Web Audio (`src/audio.ts`): an original slow D-minor ambient loop.
 - `build/pwa-plugin.ts` writes a service worker that precaches the build relative to its own scope, so the same build works at `/` or under `/play/upend/`.
 
 ## Verification
 
-- `npm test` runs 66 tests. The rules are checked first: rolling, falling, glass, both switch types, and splitting and merging. Then, **for every level**, the solver finds the shortest solution and checks that it equals the stored par. The test replays that solution move by move through the game rules and confirms it ends in a win. Further tests confirm that Ignition uses only plain floor, that every Glass level gets harder because of its glass, that no Circuit level can be finished without its bridges, and that no Split level can be finished without splitting, and that every Warp level is unsolvable or more than 3 moves longer without its portals, and that every Relay level needs both its portals and its bridges.
+- `npm test` runs 69 tests. The rules are checked first: rolling, falling, glass, both switch types, and splitting and merging. Then, **for every level**, the solver finds the shortest solution and checks that it equals the stored par. The test replays that solution move by move through the game rules and confirms it ends in a win. Further tests confirm that Ignition uses only plain floor, that every Glass level gets harder because of its glass, that no Circuit level can be finished without its bridges, and that no Split level can be finished without splitting, and that every Warp level is unsolvable or more than 3 moves longer without its portals, and that every Relay level needs both its portals and its bridges. Every daily puzzle is re-solved at its stored par, and a framing test checks that every level and daily puzzle fits on phone and desktop screens.
 - Real touch swipes (Chrome DevTools touch events, 390×844 phone emulation) solve level 1, and a short tap does not move the block (`scripts/swipe-check.mjs`).
 - In headless Chromium (Playwright, software WebGL), solutions were played through the real game UI on levels 1, 21 and 27, at 1280×800, 390×844 and 375×740. There was no sideways scroll at 375 px and no console errors. The service worker was also tested under `/play/upend/`.
 - A separate AI agent play-tested the live site in a browser.

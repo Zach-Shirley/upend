@@ -1,6 +1,7 @@
 import './style.css';
 import { parseLevel, initialState, step, swapShard, solve, stars, blockCells, type Dir, type Level, type State } from './engine';
 import { LEVELS, CHAPTERS, PARS } from './levels';
+import { DAILY } from './daily';
 import { View } from './render';
 import { getPrefs, setMusic, setSfx, sfx, unlock } from './audio';
 
@@ -17,6 +18,18 @@ const starsFor = (i: number) => (progress.best[i] ? stars(progress.best[i], PARS
 const totalStars = () => LEVELS.reduce((a, _, i) => a + starsFor(i), 0);
 const unlockedUpTo = () => { let i = 0; while (i < LEVELS.length && progress.best[i]) i++; return Math.min(i, LEVELS.length - 1); };
 const chapterOf = (i: number) => { let c = 0; CHAPTERS.forEach((ch, k) => { if (i >= ch.start) c = k; }); return c; };
+
+// ---------- daily puzzle ----------
+// One puzzle a day from a solver-proven pool, the same for everyone. Day 1 is 2026-12-04 (local time).
+const DAY0 = new Date(2026, 11, 4).getTime();
+const todayNum = () => { const n = new Date(); return Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - DAY0) / 864e5) + 1; };
+const dailyDef = (day: number) => DAILY[(((day - 1) % DAILY.length) + DAILY.length) % DAILY.length];
+type DailySave = { best: Record<number, number>; hintFree: Record<number, boolean> };
+function loadDaily(): DailySave { try { const d = JSON.parse(localStorage.getItem('upend.daily') || '{}'); return { best: d.best || {}, hintFree: d.hintFree || {} }; } catch { return { best: {}, hintFree: {} }; } }
+let daily = loadDaily();
+const saveDaily = () => localStorage.setItem('upend.daily', JSON.stringify(daily));
+/** Days in a row solved, ending today (or yesterday, if today isn't solved yet). */
+function streak() { let d = todayNum(); if (!daily.best[d]) d--; let n = 0; while (daily.best[d]) { n++; d--; } return n; }
 
 // ---------- view ----------
 const canvas = $<HTMLCanvasElement>('scene');
@@ -41,10 +54,23 @@ let playing = false;
 let busy = false;
 let queued: Dir | null = null;
 let hintsUsed = 0;
+/** Day number while playing the Daily Puzzle, otherwise null. */
+let dailyDay: number | null = null;
+let par = PARS[0];
 
-function startLevel(i: number) {
-  levelIndex = i;
-  L = parseLevel(LEVELS[i]);
+function startDaily(day = todayNum()) {
+  dailyDay = day;
+  const d = dailyDef(day);
+  par = d.par;
+  begin(d);
+  $('hud-chapter').textContent = `Daily puzzle · ${new Date(DAY0 + (day - 1) * 864e5).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  $('hud-name').textContent = `Daily #${day}`;
+  $('hud-par').textContent = String(par);
+  banner(daily.best[day] ? `Your best today: ${daily.best[day]} moves. Can you match par (${par})?` : 'Today\'s puzzle. Same one for everyone, new one tomorrow.', 4500);
+}
+
+function begin(def: (typeof LEVELS)[number]) {
+  L = parseLevel(def);
   state = initialState(L);
   history = [];
   moves = 0;
@@ -55,6 +81,14 @@ function startLevel(i: number) {
   playing = true;
   showOnly(null);
   $('hud').hidden = false;
+  updateHud();
+}
+
+function startLevel(i: number) {
+  levelIndex = i;
+  dailyDay = null;
+  par = PARS[i];
+  begin(LEVELS[i]);
   const ch = CHAPTERS[chapterOf(i)];
   $('hud-chapter').textContent = `${ch.name} · ${i + 1}/${LEVELS.length}`;
   $('hud-name').textContent = LEVELS[i].name;
@@ -68,9 +102,9 @@ function startLevel(i: number) {
 function updateHud() {
   $('hud-moves').textContent = String(moves);
   // Live star forecast: what this run would earn if it ended now at this count.
-  const st = stars(Math.max(moves, 1), PARS[levelIndex]);
+  const st = stars(Math.max(moves, 1), par);
   $('hud-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
-  $('hud-stars').title = st === 3 ? `Finish in ${PARS[levelIndex]} moves or fewer for 3 stars` : st === 2 ? `Finish in ${Math.ceil(PARS[levelIndex] * 1.5) + 2} or fewer for 2 stars` : 'Any finish earns 1 star';
+  $('hud-stars').title = st === 3 ? `Finish in ${par} moves or fewer for 3 stars` : st === 2 ? `Finish in ${Math.ceil(par * 1.5) + 2} or fewer for 2 stars` : 'Any finish earns 1 star';
   $('swap').hidden = state.kind !== 'split';
   ($('undo') as HTMLButtonElement).disabled = history.length === 0;
   $('undo').style.opacity = history.length ? '1' : '0.45';
@@ -183,7 +217,7 @@ function undo() {
 function restart() {
   if (!playing) return;
   sfx.ui();
-  startLevel(levelIndex);
+  if (dailyDay !== null) startDaily(dailyDay); else startLevel(levelIndex);
 }
 
 function swap() {
@@ -226,9 +260,49 @@ function hint() {
   banner(`Hint: roll <b>${glyph}</b> — the Well is ${sol.moves} move${sol.moves === 1 ? '' : 's'} away.`);
 }
 
+function finishDaily(day: number) {
+  const prevBest = daily.best[day];
+  if (!prevBest || moves < prevBest) daily.best[day] = moves;
+  if (hintsUsed === 0) daily.hintFree[day] = true;
+  saveDaily();
+  const st = stars(moves, par);
+  $('win-kicker').textContent = `Daily #${day} cleared`;
+  $('win-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
+  const n = streak();
+  let text = `${moves} moves · par ${par}.${hintsUsed ? '' : ' No hints!'}`;
+  if (prevBest && moves >= prevBest) text += ` Your best: ${prevBest}.`;
+  text += ` Streak: ${n} day${n === 1 ? '' : 's'} 🔥. New puzzle tomorrow.`;
+  $('win-text').textContent = text;
+  $('win-next').textContent = 'Share result';
+  $('win-levels').textContent = 'Menu';
+  setTimeout(() => { showOnly('win'); }, 250);
+}
+
+function shareText() {
+  const day = dailyDay!;
+  const best = daily.best[day];
+  const st = stars(best, par);
+  const n = streak();
+  return `Roll the Block · Daily #${day}\n${'★'.repeat(st)}${'☆'.repeat(3 - st)} ${best} moves (par ${par})${daily.hintFree[day] ? ' · no hints' : ''}${n > 1 ? ` · 🔥${n}` : ''}\n${location.origin}${location.pathname}`;
+}
+
+async function share() {
+  const text = shareText();
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; }
+    await navigator.clipboard.writeText(text);
+    $('win-next').textContent = 'Copied ✓ Paste it anywhere';
+    setTimeout(() => { if (dailyDay !== null) $('win-next').textContent = 'Share result'; }, 2500);
+  } catch {
+    $('win-text').textContent = text;
+  }
+}
+
 function finish() {
   playing = false;
   busy = false;
+  if (dailyDay !== null) { finishDaily(dailyDay); return; }
+  $('win-levels').textContent = 'Levels';
   const prevBest = progress.best[levelIndex];
   if (!prevBest || moves < prevBest) progress.best[levelIndex] = moves;
   saveProgress();
@@ -289,24 +363,31 @@ function openMenu() {
   $('hud').hidden = true;
   $('stars-total').textContent = `★ ${totalStars()}/${LEVELS.length * 3}`;
   $('play').textContent = progress.best[0] ? `Continue · Level ${unlockedUpTo() + 1}` : 'Play';
+  const t = todayNum(), n = streak();
+  $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.best[t] ? `✓ ${daily.best[t]} moves` : `#${t}`}${n ? ` · 🔥${n}` : ''}</span>`;
   showOnly('menu');
 }
 function openLevels() {
   playing = false;
+  dailyDay = null;
   renderLevels();
   showOnly('levels');
+  // Jump to the next level to play, so later chapters aren't hidden below the fold.
+  const next = document.querySelector('#level-list .lvl.next') || document.querySelectorAll('#level-list .lvl:not(.locked)')[unlockedUpTo()];
+  next?.closest('.chapter')?.scrollIntoView({ block: 'start' });
 }
 
 $('play').addEventListener('click', () => { unlock(); sfx.ui(); startLevel(unlockedUpTo()); });
+$('daily-btn').addEventListener('click', () => { unlock(); sfx.ui(); startDaily(); });
 $('levels-btn').addEventListener('click', () => { unlock(); sfx.ui(); openLevels(); });
 $('how-btn').addEventListener('click', () => { unlock(); sfx.ui(); showOnly('how'); });
 $('how-close').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('how-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('levels-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('to-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; openLevels(); });
-$('win-next').addEventListener('click', () => { sfx.ui(); if (levelIndex < LEVELS.length - 1) startLevel(levelIndex + 1); else openLevels(); });
-$('win-replay').addEventListener('click', () => { sfx.ui(); startLevel(levelIndex); });
-$('win-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; openLevels(); });
+$('win-next').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) { void share(); return; } if (levelIndex < LEVELS.length - 1) startLevel(levelIndex + 1); else openLevels(); });
+$('win-replay').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay); else startLevel(levelIndex); });
+$('win-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; if (dailyDay !== null) { dailyDay = null; openMenu(); } else openLevels(); });
 $('undo').addEventListener('click', undo);
 $('restart').addEventListener('click', restart);
 $('hint').addEventListener('click', hint);
@@ -326,6 +407,7 @@ document.querySelectorAll<HTMLButtonElement>('.dpad button').forEach(b => {
 // keyboard
 window.addEventListener('keydown', e => {
   const k = e.key;
+  if (!$('win').hidden && dailyDay !== null && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }
   if (!$('win').hidden && (k === 'Enter' || k === ' ')) { e.preventDefault(); $('win-next').click(); return; }
   if (k === 'Escape') { if (playing) { $('hud').hidden = true; openLevels(); } else if (!$('levels').hidden || !$('how').hidden) openMenu(); return; }
   if (!playing) return;
@@ -372,6 +454,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // test hook
 (window as unknown as { __upend: unknown }).__upend = {
   get state() { return state; }, get moves() { return moves; }, get level() { return levelIndex; }, get playing() { return playing; }, get busy() { return busy; },
-  start: startLevel, move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
+  get cam() { const c = view.camera; return { pos: c.position.toArray(), aspect: c.aspect, fov: c.fov, w: view.w, h: view.h }; },
+  start: startLevel, startDaily, get daily() { return daily; }, get par() { return par; }, shareText: () => shareText(), move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
 };
 void hintsUsed;
