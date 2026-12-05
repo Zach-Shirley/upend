@@ -19,7 +19,7 @@
       <div class="hud-top">
         <button class="round" id="to-levels" type="button" aria-label="Levels">☰</button>
         <div class="title-pill"><small id="hud-chapter">Ignition</small><b id="hud-name">Level 1</b></div>
-        <div class="stat-pill"><small>Moves</small><b id="hud-moves">0</b><small class="par">par <span id="hud-par">0</span></small><small class="live-stars" id="hud-stars" aria-label="Stars you are on track for"></small></div>
+        <div class="stat-pill" id="stat" hidden><small>★ Moves</small><b id="hud-moves">0</b><small class="par">par <span id="hud-par">0</span></small><small class="live-stars" id="hud-stars" aria-label="Stars you are on track for"></small></div>
       </div>
       <div class="banner" id="banner"></div>
       <div class="hud-bottom">
@@ -68,12 +68,13 @@
           <li><b>Roll</b> the block with the arrow keys, WASD, the on-screen pad, or by swiping.</li>
           <li>It tips end over end. Get it <b>standing upright</b> on the glowing <b>Well</b> to drop it in.</li>
           <li>The arrows always match the screen: ▲ rolls away from you, ◀ rolls left.</li>
-          <li>Roll off the edge and you just go back a step (no move lost). <b>Par</b> is the fewest moves possible: match it for ★★★.</li>
-          <li><b class="c-glass">Glass</b> cracks if the block stands on its end there. Lying down is fine.</li>
+          <li>No falling off: if a roll would go over the edge, the block just wobbles and stays put.</li>
+          <li>Cleared a level? Replay it as a <b>★ star run</b>: the move counter turns on, and reaching the Well in the fewest moves possible (par) earns ★★★.</li>
+          <li><b class="c-glass">Glass</b> can't hold the block standing on its end. Lying down across it is fine.</li>
           <li><b class="c-amber">Round switches</b> work with any touch. <b class="c-amber">✚ Heavy switches</b> need it standing upright. They raise or lower bridges of the same colour.</li>
           <li><b class="c-violet">Split pads</b> break it into two cubes. Swap between them with Space or ⇄, and push them side by side to rejoin.</li>
           <li><b class="c-warp">Warp portals</b> come in pairs. Stand upright on one and you pop out of its twin.</li>
-          <li><b>Daily puzzle</b>: a new puzzle every day, the same for everyone. Solve it on consecutive days to grow your 🔥 streak, then share your result.</li>
+          <li><b>Daily puzzle</b>: a new puzzle every day, the same for everyone. Solve it on days in a row to grow your 🔥 streak, then share it.</li>
           <li>Stuck? <b>✦ Hint</b> shows the next best move. <b>Z</b> undoes, <b>R</b> restarts.</li>
         </ul>
         <button class="btn primary" id="how-close" type="button">Got it</button>
@@ -87,7 +88,7 @@
         <p class="tag" id="win-text"></p>
         <button class="btn primary" id="win-next" type="button">Next level →</button>
         <div class="row">
-          <button class="btn" id="win-replay" type="button">Replay</button>
+          <button class="btn" id="win-replay" type="button">★ Star run</button>
           <button class="btn" id="win-levels" type="button">Levels</button>
         </div>
       </div>

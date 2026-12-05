@@ -597,6 +597,30 @@ export class View {
     this.anims.push({ t: 0, dur: 0.18, tick: k => { const m = M0.clone(); const a = Math.sin(Math.PI * k) * 0.12; m.elements[12] += dx * a; m.elements[14] += dz * a; mesh.matrix.copy(m); mesh.matrixWorldNeedsUpdate = true; }, done: () => { mesh.matrix.copy(M0); } });
   }
 
+  /** A move that isn't allowed (edge, or standing on glass): lean about 10 degrees that way, then settle back with a small wobble. */
+  nope(d: Dir, onDone: () => void, glassCell?: number) {
+    const s = this.state!;
+    let mesh: THREE.Mesh, M0: THREE.Matrix4, cells: [number, number][];
+    if (s.kind === 'block') { mesh = this.block; M0 = this.blockMatrix(s.x, s.y, s.o); cells = blockCells(s.x, s.y, s.o); }
+    else { const c = s.active === 0 ? s.a : s.b; mesh = this.shards[s.active]; M0 = this.shardMatrix(c[0], c[1]); cells = [c]; }
+    const { p, axis, ang } = this.rollPivot(cells, d);
+    const T = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z);
+    const Ti = new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z);
+    const R = new THREE.Matrix4();
+    const tile = glassCell !== undefined ? this.tiles.get(glassCell) : undefined;
+    if (tile) tile.userData.wobble = 1;
+    this.anims.push({
+      t: 0, dur: 0.36,
+      tick: k => {
+        const f = k < 0.32 ? Math.sin((Math.PI / 2) * (k / 0.32)) : Math.cos(Math.PI * 1.5 * ((k - 0.32) / 0.68)) * Math.exp(-3 * (k - 0.32));
+        R.makeRotationAxis(axis, ang * 0.17 * f);
+        mesh.matrix.copy(T).multiply(R).multiply(Ti).multiply(M0);
+        mesh.matrixWorldNeedsUpdate = true;
+      },
+      done: () => { mesh.matrix.copy(M0); mesh.matrixWorldNeedsUpdate = true; onDone(); },
+    });
+  }
+
   pressSwitch(cell: number) {
     const g = this.switchMeshes.get(cell);
     const btn = g?.getObjectByName('btn');
@@ -650,6 +674,7 @@ export class View {
         g.scale.setScalar(0.35 + 0.65 * b.open);
         g.visible = b.open > 0.02;
       }
+      if (g.userData.wobble) { y += Math.sin(this.time * 46) * 0.035 * g.userData.wobble; g.userData.wobble = Math.max(0, g.userData.wobble - dt * 2.2); }
       g.position.y = y;
     }
     // active shard marker

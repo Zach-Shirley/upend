@@ -8,15 +8,23 @@ import { getPrefs, setMusic, setSfx, sfx, unlock } from './audio';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // ---------- progress ----------
-type Progress = { best: Record<number, number> };
+// `cleared`: finished at all (the normal way to play). `best`: fewest moves in a ★ star run.
+// Saves from before star runs existed only had `best`; those levels count as cleared too.
+type Progress = { best: Record<number, number>; cleared: Record<number, boolean> };
 function loadProgress(): Progress {
-  try { const p = JSON.parse(localStorage.getItem('upend.progress') || '{}'); return { best: p.best || {} }; } catch { return { best: {} }; }
+  try {
+    const p = JSON.parse(localStorage.getItem('upend.progress') || '{}');
+    const best = p.best || {}, cleared = p.cleared || {};
+    for (const k of Object.keys(best)) cleared[+k] = true;
+    return { best, cleared };
+  } catch { return { best: {}, cleared: {} }; }
 }
 let progress = loadProgress();
 const saveProgress = () => localStorage.setItem('upend.progress', JSON.stringify(progress));
 const starsFor = (i: number) => (progress.best[i] ? stars(progress.best[i], PARS[i]) : 0);
 const totalStars = () => LEVELS.reduce((a, _, i) => a + starsFor(i), 0);
-const unlockedUpTo = () => { let i = 0; while (i < LEVELS.length && progress.best[i]) i++; return Math.min(i, LEVELS.length - 1); };
+const unlockedUpTo = () => { let i = 0; while (i < LEVELS.length && progress.cleared[i]) i++; return Math.min(i, LEVELS.length - 1); };
+const clearedCount = () => LEVELS.reduce((a, _, i) => a + (progress.cleared[i] ? 1 : 0), 0);
 const chapterOf = (i: number) => { let c = 0; CHAPTERS.forEach((ch, k) => { if (i >= ch.start) c = k; }); return c; };
 
 // ---------- daily puzzle ----------
@@ -24,12 +32,18 @@ const chapterOf = (i: number) => { let c = 0; CHAPTERS.forEach((ch, k) => { if (
 const DAY0 = new Date(2026, 11, 4).getTime();
 const todayNum = () => { const n = new Date(); return Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - DAY0) / 864e5) + 1; };
 const dailyDef = (day: number) => DAILY[(((day - 1) % DAILY.length) + DAILY.length) % DAILY.length];
-type DailySave = { best: Record<number, number>; hintFree: Record<number, boolean> };
-function loadDaily(): DailySave { try { const d = JSON.parse(localStorage.getItem('upend.daily') || '{}'); return { best: d.best || {}, hintFree: d.hintFree || {} }; } catch { return { best: {}, hintFree: {} }; } }
+type DailySave = { best: Record<number, number>; hintFree: Record<number, boolean>; solved: Record<number, boolean> };
+function loadDaily(): DailySave {
+  try {
+    const d = JSON.parse(localStorage.getItem('upend.daily') || '{}');
+    const solved = d.solved || {}; for (const k of Object.keys(d.best || {})) solved[+k] = true;
+    return { best: d.best || {}, hintFree: d.hintFree || {}, solved };
+  } catch { return { best: {}, hintFree: {}, solved: {} }; }
+}
 let daily = loadDaily();
 const saveDaily = () => localStorage.setItem('upend.daily', JSON.stringify(daily));
 /** Days in a row solved, ending today (or yesterday, if today isn't solved yet). */
-function streak() { let d = todayNum(); if (!daily.best[d]) d--; let n = 0; while (daily.best[d]) { n++; d--; } return n; }
+function streak() { let d = todayNum(); if (!daily.solved[d]) d--; let n = 0; while (daily.solved[d]) { n++; d--; } return n; }
 
 // ---------- view ----------
 const canvas = $<HTMLCanvasElement>('scene');
@@ -54,19 +68,26 @@ let playing = false;
 let busy = false;
 let queued: Dir | null = null;
 let hintsUsed = 0;
+let glassTold = false;
 /** Day number while playing the Daily Puzzle, otherwise null. */
 let dailyDay: number | null = null;
 let par = PARS[0];
+/** ★ Star run: count moves against par. Off by default; offered after you clear a level. */
+let starRun = false;
+const CHEERS = ['Nice!', 'Nailed it!', 'Smooth!', 'Got it!', 'Clean!', 'Boom!', 'Sweet!', 'Like a pro!'];
 
-function startDaily(day = todayNum()) {
+function startDaily(day = todayNum(), stars = false) {
   dailyDay = day;
+  starRun = stars;
   const d = dailyDef(day);
   par = d.par;
   begin(d);
   $('hud-chapter').textContent = `Daily puzzle · ${new Date(DAY0 + (day - 1) * 864e5).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
   $('hud-name').textContent = `Daily #${day}`;
   $('hud-par').textContent = String(par);
-  banner(daily.best[day] ? `Your best today: ${daily.best[day]} moves. Can you match par (${par})?` : 'Today\'s puzzle. Same one for everyone, new one tomorrow.', 4500);
+  updateHud();
+  if (starRun) banner(`★ Star run: solve it in ${par} moves for ★★★.${daily.best[day] ? ` Your best: ${daily.best[day]}.` : ''}`, 4500);
+  else banner(daily.solved[day] ? 'You solved today\'s puzzle! Play it again any time.' : 'Today\'s puzzle. Same one for everyone, new one tomorrow.', 4500);
 }
 
 function begin(def: (typeof LEVELS)[number]) {
@@ -75,6 +96,7 @@ function begin(def: (typeof LEVELS)[number]) {
   history = [];
   moves = 0;
   hintsUsed = 0;
+  glassTold = false;
   busy = false;
   queued = null;
   view.load(L, state);
@@ -84,9 +106,10 @@ function begin(def: (typeof LEVELS)[number]) {
   updateHud();
 }
 
-function startLevel(i: number) {
+function startLevel(i: number, stars = false) {
   levelIndex = i;
   dailyDay = null;
+  starRun = stars;
   par = PARS[i];
   begin(LEVELS[i]);
   const ch = CHAPTERS[chapterOf(i)];
@@ -95,11 +118,14 @@ function startLevel(i: number) {
   $('hud-par').textContent = String(PARS[i]);
   updateHud();
   const tip = LEVELS[i].tip;
-  if (tip) banner(tip, 6500); else banner('', 0);
+  if (starRun) banner(`★ Star run: reach the Well in ${PARS[i]} moves for ★★★.${progress.best[i] ? ` Your best: ${progress.best[i]}.` : ''}`, 4500);
+  else if (tip) banner(tip, 6500); else banner('', 0);
   localStorage.setItem('upend.last', String(i));
 }
 
 function updateHud() {
+  // Moves, par and stars only show in a ★ star run; normal play is just you and the block.
+  $('stat').hidden = !starRun;
   $('hud-moves').textContent = String(moves);
   // Live star forecast: what this run would earn if it ended now at this count.
   const st = stars(Math.max(moves, 1), par);
@@ -135,6 +161,18 @@ function move(d: Dir) {
   const prev = state;
   const r = step(L, prev, d);
   if (r.outcome === 'blocked') { view.bump(d); sfx.bump(); return; }
+  if (r.outcome === 'fall' || r.outcome === 'break') {
+    // Not allowed: the block leans that way and rocks back. Nothing is lost, no move counted.
+    busy = true;
+    sfx.bump();
+    const glass = r.outcome === 'break' && r.state.kind === 'block' ? r.state.y * L.w + r.state.x : undefined;
+    if (glass !== undefined) {
+      sfx.tink();
+      if (!glassTold) { glassTold = true; banner('Glass can\'t hold the block <b>standing up</b>. Lie it down to cross.', 3200); }
+    }
+    view.nope(d, () => { busy = false; flush(); }, glass);
+    return;
+  }
   busy = true;
   moves++;
   history.push(prev);
@@ -153,24 +191,6 @@ function move(d: Dir) {
       const open = ((r.state.mask >> s.group) & 1) === 1;
       const was = ((prev.mask >> s.group) & 1) === 1;
       if (open !== was) setTimeout(() => sfx.bridge(open), 90);
-    }
-    if (r.outcome === 'fall' || r.outcome === 'break') {
-      if (r.outcome === 'break') sfx.crack();
-      sfx.fall();
-      view.syncBridges(r.state.mask, false);
-      view.shake = r.outcome === 'break' ? 0.25 : 0.12;
-      view.animateFall(r.state, d, r.outcome === 'break', () => {
-        // Rewind to the last safe spot. The fall doesn't count as a move.
-        state = prev;
-        history.pop();
-        moves = Math.max(0, moves - 1);
-        view.load(L, state);
-        view.introT = 99; view.camIntro = 0;
-        busy = false;
-        banner(r.outcome === 'break' ? 'The glass shattered! Try another way.' : 'Off the edge! Try another way.', 2200);
-        updateHud();
-      });
-      return;
     }
     if (r.outcome === 'win') {
       state = r.state;
@@ -218,7 +238,7 @@ function undo() {
 function restart() {
   if (!playing) return;
   sfx.ui();
-  if (dailyDay !== null) startDaily(dailyDay); else startLevel(levelIndex);
+  if (dailyDay !== null) startDaily(dailyDay, starRun); else startLevel(levelIndex, starRun);
 }
 
 function swap() {
@@ -262,18 +282,25 @@ function hint() {
 }
 
 function finishDaily(day: number) {
-  const prevBest = daily.best[day];
-  if (!prevBest || moves < prevBest) daily.best[day] = moves;
-  if (hintsUsed === 0) daily.hintFree[day] = true;
-  saveDaily();
-  const st = stars(moves, par);
-  $('win-kicker').textContent = `Daily #${day} cleared`;
-  $('win-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
+  daily.solved[day] = true;
   const n = streak();
-  let text = `${moves} moves · par ${par}.${hintsUsed ? '' : ' No hints!'}`;
-  if (prevBest && moves >= prevBest) text += ` Your best: ${prevBest}.`;
-  text += ` Streak: ${n} day${n === 1 ? '' : 's'} 🔥. New puzzle tomorrow.`;
-  $('win-text').textContent = text;
+  const streakTxt = ` Streak: ${n} day${n === 1 ? '' : 's'} 🔥`;
+  if (starRun) {
+    const prevBest = daily.best[day];
+    if (!prevBest || moves < prevBest) daily.best[day] = moves;
+    if (hintsUsed === 0) daily.hintFree[day] = true;
+    const st = stars(moves, par);
+    $('win-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
+    $('win-kicker').textContent = st === 3 ? 'Perfect run!' : `Daily #${day} solved`;
+    $('win-text').textContent = `${moves} moves · par ${par}.${st < 3 ? ` Try ${par} for ★★★.` : ''}${streakTxt}`;
+    $('win-replay').textContent = '★ Try again';
+  } else {
+    $('win-stars').innerHTML = '<span class="cheer">✓</span>';
+    $('win-kicker').textContent = `Daily #${day} solved!`;
+    $('win-text').textContent = `${CHEERS[Math.floor(Math.random() * CHEERS.length)]}${streakTxt}. New puzzle tomorrow.`;
+    $('win-replay').textContent = '★ Star run';
+  }
+  saveDaily();
   $('win-next').textContent = 'Share result';
   $('win-levels').textContent = 'Menu';
   setTimeout(() => { showOnly('win'); }, 250);
@@ -282,9 +309,9 @@ function finishDaily(day: number) {
 function shareText() {
   const day = dailyDay!;
   const best = daily.best[day];
-  const st = stars(best, par);
   const n = streak();
-  return `Roll the Block · Daily #${day}\n${'★'.repeat(st)}${'☆'.repeat(3 - st)} ${best} moves (par ${par})${daily.hintFree[day] ? ' · no hints' : ''}${n > 1 ? ` · 🔥${n}` : ''}\n${location.origin}${location.pathname}`;
+  const line = best ? `${'★'.repeat(stars(best, par))}${'☆'.repeat(3 - stars(best, par))} ${best} moves (par ${par})${daily.hintFree[day] ? ' · no hints' : ''}` : '✅ Solved';
+  return `Roll the Block · Daily #${day}\n${line}${n > 1 ? ` · 🔥${n}` : ''}\n${location.origin}${location.pathname}`;
 }
 
 async function share() {
@@ -304,20 +331,31 @@ function finish() {
   busy = false;
   if (dailyDay !== null) { finishDaily(dailyDay); return; }
   $('win-levels').textContent = 'Levels';
-  const prevBest = progress.best[levelIndex];
-  if (!prevBest || moves < prevBest) progress.best[levelIndex] = moves;
+  progress.cleared[levelIndex] = true;
+  const p = PARS[levelIndex];
+  if (starRun) {
+    const prevBest = progress.best[levelIndex];
+    if (!prevBest || moves < prevBest) progress.best[levelIndex] = moves;
+    const st = stars(moves, p);
+    $('win-kicker').textContent = st === 3 ? 'Perfect run!' : `Level ${levelIndex + 1} cleared`;
+    $('win-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
+    let text = `${moves} moves · par ${p}.`;
+    if (st === 3) text += moves < p ? ' Better than par?!' : ' Shortest route there is!';
+    else text += ` Finish in ${st === 2 ? p : Math.ceil(p * 1.5) + 2} or fewer for ${st + 1} ★.`;
+    if (prevBest && moves >= prevBest) text += ` Your best: ${prevBest}.`;
+    else if (prevBest) text += ' New best!';
+    $('win-text').textContent = text;
+    $('win-replay').textContent = '★ Try again';
+  } else {
+    $('win-kicker').textContent = `Level ${levelIndex + 1} cleared!`;
+    $('win-stars').innerHTML = '<span class="cheer">✓</span>';
+    const s3 = starsFor(levelIndex);
+    $('win-text').textContent = `${CHEERS[Math.floor(Math.random() * CHEERS.length)]}${s3 ? ` Your star run: ${'★'.repeat(s3)}.` : ' Up for a challenge? Replay it as a ★ star run.'}`;
+    $('win-replay').textContent = '★ Star run';
+  }
   saveProgress();
-  const st = stars(moves, PARS[levelIndex]);
-  $('win-kicker').textContent = `Level ${levelIndex + 1} cleared`;
-  $('win-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
-  let text = `${moves} moves · par ${PARS[levelIndex]}.`;
-  if (st === 3) text += moves < PARS[levelIndex] ? ' Better than par?!' : ' Perfect route!';
-  else text += ` Finish in ${st === 2 ? PARS[levelIndex] : Math.ceil(PARS[levelIndex] * 1.5) + 2} or fewer for ${st + 1} ★.`;
-  if (prevBest && moves >= prevBest) text += ` Your best: ${prevBest}.`;
-  else if (prevBest) text += ' New best!';
-  $('win-text').textContent = text;
   const last = levelIndex === LEVELS.length - 1;
-  $('win-next').textContent = last ? 'All levels done ★' : 'Next level →';
+  $('win-next').textContent = last ? 'All levels done ✓' : 'Next level →';
   setTimeout(() => { showOnly('win'); }, 250);
 }
 
@@ -336,8 +374,8 @@ function renderLevels() {
     const end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].start : LEVELS.length;
     const sec = document.createElement('div');
     sec.className = 'chapter';
-    let got = 0; for (let i = ch.start; i < end; i++) got += starsFor(i);
-    sec.innerHTML = `<h3>${ch.name}<span>${ch.blurb}</span><em>★ ${got}/${(end - ch.start) * 3}</em></h3>`;
+    let got = 0, done = 0; for (let i = ch.start; i < end; i++) { got += starsFor(i); if (progress.cleared[i]) done++; }
+    sec.innerHTML = `<h3>${ch.name}<span>${ch.blurb}</span><em>✓ ${done}/${end - ch.start}${got ? ` · ★ ${got}` : ''}</em></h3>`;
     const grid = document.createElement('div');
     grid.className = 'grid';
     for (let i = ch.start; i < end; i++) {
@@ -345,27 +383,29 @@ function renderLevels() {
       b.type = 'button';
       const locked = i > open;
       const s = starsFor(i);
-      b.className = 'lvl' + (locked ? ' locked' : '') + (i === open && !progress.best[i] ? ' next' : '');
-      b.innerHTML = locked ? `🔒<small>${i + 1}</small>` : `${i + 1}<small>${[1, 2, 3].map(k => `<span class="${k <= s ? '' : 'off'}">★</span>`).join('')}</small>`;
+      const done = !!progress.cleared[i];
+      b.className = 'lvl' + (locked ? ' locked' : '') + (i === open && !done ? ' next' : '') + (done ? ' done' : '');
+      b.innerHTML = locked ? `🔒<small>${i + 1}</small>` : `${i + 1}<small>${s ? [1, 2, 3].map(k => `<span class="${k <= s ? '' : 'off'}">★</span>`).join('') : done ? '<span class="tick">✓</span>' : '&nbsp;'}</small>`;
       b.title = locked ? `Finish level ${i} to unlock` : LEVELS[i].name;
-      b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: finish level ${i}` : `Level ${i + 1}: ${LEVELS[i].name}, ${s} stars`);
+      b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: finish level ${i}` : `Level ${i + 1}: ${LEVELS[i].name}${done ? ', cleared' : ''}${s ? `, ${s} stars` : ''}`);
       if (!locked) b.addEventListener('click', () => { unlock(); sfx.ui(); startLevel(i); });
-      else b.addEventListener('click', () => { sfx.bump(); $('levels-stars').textContent = `🔒 Finish level ${open + 1} to unlock`; setTimeout(() => ($('levels-stars').textContent = `★ ${totalStars()} / ${LEVELS.length * 3}`), 2200); });
+      else b.addEventListener('click', () => { sfx.bump(); $('levels-stars').textContent = `🔒 Finish level ${open + 1} to unlock`; setTimeout(() => ($('levels-stars').textContent = levelsSummary()), 2200); });
       grid.appendChild(b);
     }
     sec.appendChild(grid);
     list.appendChild(sec);
   });
-  $('levels-stars').textContent = `★ ${totalStars()} / ${LEVELS.length * 3}`;
+  $('levels-stars').textContent = levelsSummary();
 }
+const levelsSummary = () => `✓ ${clearedCount()}/${LEVELS.length}${totalStars() ? ` · ★ ${totalStars()}` : ''}`;
 
 function openMenu() {
   playing = false;
   $('hud').hidden = true;
-  $('stars-total').textContent = `★ ${totalStars()}/${LEVELS.length * 3}`;
-  $('play').textContent = progress.best[0] ? `Continue · Level ${unlockedUpTo() + 1}` : 'Play';
+  $('stars-total').textContent = `✓ ${clearedCount()}/${LEVELS.length}`;
+  $('play').textContent = progress.cleared[0] ? `Continue · Level ${unlockedUpTo() + 1}` : 'Play';
   const t = todayNum(), n = streak();
-  $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.best[t] ? `✓ Done · ${daily.best[t]} moves` : `#${t}`}${n ? ` · 🔥${n} day${n === 1 ? '' : 's'}` : ''}</span><small class="sub">${daily.best[t] ? 'Come back tomorrow for a new one' : 'A new puzzle every day, the same for everyone'}</small>`;
+  $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.solved[t] ? '✓ Done' : `#${t}`}${n ? ` · 🔥${n} day${n === 1 ? '' : 's'}` : ''}</span><small class="sub">${daily.solved[t] ? 'Come back tomorrow for a new one' : 'A new puzzle every day, the same for everyone'}</small>`;
   showOnly('menu');
 }
 function openLevels() {
@@ -387,7 +427,8 @@ $('how-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('levels-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('to-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; openLevels(); });
 $('win-next').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) { void share(); return; } if (levelIndex < LEVELS.length - 1) startLevel(levelIndex + 1); else openLevels(); });
-$('win-replay').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay); else startLevel(levelIndex); });
+// From the win card, replay is always a ★ star run (going for the fewest moves).
+$('win-replay').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay, true); else startLevel(levelIndex, true); });
 $('win-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; if (dailyDay !== null) { dailyDay = null; openMenu(); } else openLevels(); });
 $('undo').addEventListener('click', undo);
 $('restart').addEventListener('click', restart);
@@ -457,6 +498,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 (window as unknown as { __upend: unknown }).__upend = {
   get state() { return state; }, get moves() { return moves; }, get level() { return levelIndex; }, get playing() { return playing; }, get busy() { return busy; },
   get cam() { const c = view.camera; return { pos: c.position.toArray(), aspect: c.aspect, fov: c.fov, w: view.w, h: view.h }; },
-  start: startLevel, startDaily, get daily() { return daily; }, get par() { return par; }, shareText: () => shareText(), move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
+  start: startLevel, startDaily, get daily() { return daily; }, get par() { return par; }, get starRun() { return starRun; }, get progress() { return progress; }, shareText: () => shareText(), move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
 };
 void hintsUsed;

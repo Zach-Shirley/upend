@@ -155,8 +155,17 @@ export const sfx = {
     tone(sfxBus, midi(88), t + 0.55, 0.5, 0.06, 'triangle');
   },
   bump() {
+    // soft "uh-uh": two quick falling notes and a felt thud, friendly rather than a buzzer
     if (!ctx) return; const t = ctx.currentTime;
-    tone(sfxBus, 120, t, 0.1, 0.2, 'square', 0.002, 500);
+    tone(sfxBus, midi(69), t, 0.12, 0.07, 'triangle', 0.004, 2600);
+    tone(sfxBus, midi(64), t + 0.1, 0.16, 0.07, 'triangle', 0.004, 2200);
+    tone(sfxBus, 110, t, 0.12, 0.12, 'sine', 0.003, 400);
+  },
+  /** Glass won't take the block upright: a light glassy tink on top of the soft "uh-uh". */
+  tink() {
+    if (!ctx) return; const t = ctx.currentTime;
+    tone(sfxBus, midi(96), t, 0.25, 0.03, 'sine', 0.001, 9000);
+    tone(sfxBus, midi(103), t + 0.04, 0.2, 0.02, 'sine', 0.001, 9000);
   },
   split() {
     if (!ctx) return; const t = ctx.currentTime;

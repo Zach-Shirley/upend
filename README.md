@@ -11,14 +11,15 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 ## How to play
 
 - **Roll** with the arrow keys or WASD, the on-screen pad, or a swipe. The monolith is 1×1×2, so it alternates between standing and lying as it tips.
-- **Win** by standing it upright on the Well. If you roll off the edge, you go back a step and the move isn't counted.
-- **Stars** come from the move counter. Match the par (the solver's shortest solution) for ★★★, or stay within 1.5× par + 2 for ★★. The HUD shows the stars you are on track for as you play.
+- **Win** by standing it upright on the Well. You can't fall off: a roll that would go over the edge (or stand the block on glass) just makes it lean that way and rock back with a soft "uh-uh". Nothing is lost.
+- **Just play.** Normal play has no move counter, par or stars; you clear the level and move on.
+- **★ Star run (optional).** After clearing a level, the win card offers a star run: the move counter turns on, and matching par (the solver's shortest solution) earns ★★★, within 1.5× par + 2 earns ★★. The level list shows ✓ for cleared levels and stars for star runs.
 - **✦ Hint** runs the solver from where you are and lights up the next best move. **Z** undoes, **R** restarts, **Space** swaps cubes, **Esc** opens Levels.
 
 | Chapter | Levels | New idea |
 |---|---|---|
 | Ignition | 1–8 | Rolling, turning, lining up |
-| Glass | 9–13 | Glass tiles crack if the monolith stands upright on them |
+| Glass | 9–13 | Glass can't hold the block standing upright; lying across it is fine |
 | Circuit | 14–20 | Round switches react to any touch, ✚ heavy switches only to an upright monolith, and both raise or lower bridges of their colour |
 | Split | 21–25 | Split pads break it into two cubes, which rejoin when pushed side by side |
 | Eclipse | 26–30 | Everything together |
@@ -27,9 +28,9 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 | Relay | 45–52 | Portals and switches together: warp onto a switch, or past a bridge that is still closed |
 | Apex | 53–60 | The longest puzzles in the game: portals with glass and switches (par 30–63) |
 
-Progress (best moves per level) is saved in the browser. Levels unlock in order.
+Progress (cleared levels, and best moves from star runs) is saved in the browser. Levels unlock in order.
 
-**Daily puzzle:** the menu also offers one extra puzzle a day, the same for everyone, picked by date from a pool of 88 solver-proven puzzles (about three months before it repeats) (`src/daily.ts`, built by `scripts/build-daily.ts` from generator output). Solving on consecutive days builds a streak, and the win card shares a spoiler-free result line (stars, moves, par, hint-free, streak).
+**Daily puzzle:** the menu also offers one extra puzzle a day, the same for everyone, picked by date from a pool of 88 solver-proven puzzles (about three months before it repeats) (`src/daily.ts`, built by `scripts/build-daily.ts` from generator output). Solving on consecutive days builds a streak, and the win card shares a spoiler-free result line (solved and streak, plus stars and moves if you did a star run).
 
 ## Run it locally
 
