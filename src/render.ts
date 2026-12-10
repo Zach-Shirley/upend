@@ -346,6 +346,9 @@ export class View {
       this.tiles.set(y * L.w + x, g);
     }
     this.goalGroup.position.copy(this.cellPos(L.goal[0], L.goal[1]));
+    // a restart mid-win would otherwise leave the Well lit up
+    this.goalLight.intensity = 6;
+    ((this.goalGroup.getObjectByName('beam') as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.uBoost.value = 0;
     this.introT = 0;
     this.camIntro = 1;
     this.frameCamera();

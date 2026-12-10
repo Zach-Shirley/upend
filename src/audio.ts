@@ -31,6 +31,9 @@ export function unlock() {
   startMusic();
 }
 
+/** Silence everything while the tab or app is in the background. */
+export function pauseAudio(hidden: boolean) { if (ctx) void (hidden ? ctx.suspend() : ctx.resume()); }
+
 export function setMusic(on: boolean) {
   musicOn = on; localStorage.setItem('upend.music', on ? '1' : '0');
   if (ctx) musicBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.2);

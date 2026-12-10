@@ -20,6 +20,7 @@
         <button class="round" id="to-levels" type="button" aria-label="Levels">☰</button>
         <div class="title-pill"><small id="hud-chapter">Ignition</small><b id="hud-name">Level 1</b></div>
         <div class="stat-pill" id="stat" hidden><small>★ Moves</small><b id="hud-moves">0</b><small class="par">par <span id="hud-par">0</span></small><small class="live-stars" id="hud-stars" aria-label="Stars you are on track for"></small></div>
+        <button class="round" id="mute" type="button" aria-label="Mute">🔊</button>
       </div>
       <div class="banner" id="banner"></div>
       <div class="hud-bottom">
@@ -65,17 +66,12 @@
       <div class="panel">
         <div class="panel-head"><button class="btn ghost small" id="how-back" type="button">← Back</button><h2>How to play</h2></div>
         <ul class="how">
-          <li><b>Roll</b> the block with the arrow keys, WASD, the on-screen pad, or by swiping.</li>
-          <li>It tips end over end. Get it <b>standing upright</b> on the glowing <b>Well</b> to drop it in.</li>
-          <li>The arrows always match the screen: ▲ rolls away from you, ◀ rolls left.</li>
-          <li>No falling off: if a roll would go over the edge, the block just wobbles and stays put.</li>
-          <li>Cleared a level? Replay it as a <b>★ star run</b>: the move counter turns on, and reaching the Well in the fewest moves possible (par) earns ★★★.</li>
-          <li><b class="c-glass">Glass</b> can't hold the block standing on its end. Lying down across it is fine.</li>
-          <li><b class="c-amber">Round switches</b> work with any touch. <b class="c-amber">✚ Heavy switches</b> need it standing upright. They raise or lower bridges of the same colour.</li>
-          <li><b class="c-violet">Split pads</b> break it into two cubes. Swap between them with Space or ⇄, and push them side by side to rejoin.</li>
-          <li><b class="c-warp">Warp portals</b> come in pairs. Stand upright on one and you pop out of its twin.</li>
-          <li><b>Daily puzzle</b>: a new puzzle every day, the same for everyone. Solve it on days in a row to grow your 🔥 streak, then share it.</li>
-          <li>Stuck? <b>✦ Hint</b> shows the next best move. <b>Z</b> undoes, <b>R</b> restarts.</li>
+          <li><b>Swipe</b>, or use the arrows, to roll the block.</li>
+          <li>Get it <b>standing upright</b> on the glowing <b>Well</b> to drop it in.</li>
+          <li>You can't fall off or lose. If a roll isn't allowed, the block just wobbles.</li>
+          <li>Stuck? <b>✦ Hint</b> shows the next roll, and <b>↶ Undo</b> takes one back.</li>
+          <li>New pieces (<b class="c-glass">glass</b>, <b class="c-amber">switches</b>, <b class="c-violet">split pads</b>, <b class="c-warp">portals</b>) get explained when you meet them.</li>
+          <li>Want a challenge? After clearing a level, try a <b>★ star run</b>: the fewest rolls wins ★★★.</li>
         </ul>
         <button class="btn primary" id="how-close" type="button">Got it</button>
       </div>

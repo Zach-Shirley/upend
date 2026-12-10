@@ -28,7 +28,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 | Relay | 45–52 | Portals and switches together: warp onto a switch, or past a bridge that is still closed |
 | Apex | 53–60 | The longest puzzles in the game: portals with glass and switches (par 30–63) |
 
-Progress (cleared levels, and best moves from star runs) is saved in the browser. Levels unlock in order.
+Progress (cleared levels, and best moves from star runs) is saved in the browser. The next few levels stay open, so one hard level never blocks the rest, and after three hints the game offers to skip.
 
 **Daily puzzle:** the menu also offers one extra puzzle a day, the same for everyone, picked by date from a pool of 88 solver-proven puzzles (about three months before it repeats) (`src/daily.ts`, built by `scripts/build-daily.ts` from generator output). Solving on consecutive days builds a streak, and the win card shares a spoiler-free result line (solved and streak, plus stars and moves if you did a star run).
 

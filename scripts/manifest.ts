@@ -70,7 +70,7 @@ export const MANIFEST: Entry[] = [
   { src: 'w5', name: 'Starfall' },
   { src: 'w6', name: 'Far Side' },
   // Relay: portals and switches together
-  { src: 'r1', name: 'Relay', tip: 'Portals and switches together. A warp can carry you to a switch, or past a closed bridge.' },
+  { src: 'r1', name: 'Pass It On', tip: 'Portals and switches together. A warp can carry you to a switch, or past a closed bridge.' },
   { src: 'r8', name: 'Handoff' },
   { src: 'r3', name: 'Signal' },
   { src: 'r9', name: 'Crosswire' },
@@ -84,7 +84,7 @@ export const MANIFEST: Entry[] = [
   { src: 'z8', name: 'Ridge' },
   { src: 'z4', name: 'Crevasse' },
   { src: 'z2', name: 'Ice Wall' },
-  { src: 'z3', name: 'Switchback' },
+  { src: 'z3', name: 'Zigzag' },
   { src: 'z10', name: 'Summit Gate' },
   { src: 'z1', name: 'Apex' },
 ];

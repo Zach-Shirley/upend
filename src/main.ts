@@ -3,7 +3,7 @@ import { parseLevel, initialState, step, swapShard, solve, stars, blockCells, ty
 import { LEVELS, CHAPTERS, PARS } from './levels';
 import { DAILY } from './daily';
 import { View } from './render';
-import { getPrefs, setMusic, setSfx, sfx, unlock } from './audio';
+import { getPrefs, setMusic, setSfx, sfx, unlock, pauseAudio } from './audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -24,13 +24,17 @@ const saveProgress = () => localStorage.setItem('upend.progress', JSON.stringify
 const starsFor = (i: number) => (progress.best[i] ? stars(progress.best[i], PARS[i]) : 0);
 const totalStars = () => LEVELS.reduce((a, _, i) => a + starsFor(i), 0);
 const unlockedUpTo = () => { let i = 0; while (i < LEVELS.length && progress.cleared[i]) i++; return Math.min(i, LEVELS.length - 1); };
+/** Two levels past your cleared count stay open, so one tricky level never blocks the rest. */
+const isOpen = (i: number) => i < clearedCount() + 3;
+/** Where Continue goes: the first uncleared level past the furthest one you've cleared, else the first uncleared. */
+const nextUp = () => { let hi = -1; LEVELS.forEach((_, i) => { if (progress.cleared[i]) hi = i; }); return hi + 1 < LEVELS.length ? hi + 1 : unlockedUpTo(); };
 const clearedCount = () => LEVELS.reduce((a, _, i) => a + (progress.cleared[i] ? 1 : 0), 0);
 const chapterOf = (i: number) => { let c = 0; CHAPTERS.forEach((ch, k) => { if (i >= ch.start) c = k; }); return c; };
 
 // ---------- daily puzzle ----------
 // One puzzle a day from a solver-proven pool, the same for everyone. Day 1 is 2026-12-04 (local time).
 const DAY0 = new Date(2026, 11, 4).getTime();
-const todayNum = () => { const n = new Date(); return Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - DAY0) / 864e5) + 1; };
+const todayNum = () => { const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - DAY0) / 864e5) + 1; };
 const dailyDef = (day: number) => DAILY[(((day - 1) % DAILY.length) + DAILY.length) % DAILY.length];
 type DailySave = { best: Record<number, number>; hintFree: Record<number, boolean>; solved: Record<number, boolean> };
 function loadDaily(): DailySave {
@@ -69,6 +73,9 @@ let busy = false;
 let queued: Dir | null = null;
 let hintsUsed = 0;
 let glassTold = false;
+let wellTold = false;
+let hintTaps = 0;
+let skipOffered = false;
 /** Day number while playing the Daily Puzzle, otherwise null. */
 let dailyDay: number | null = null;
 let par = PARS[0];
@@ -82,12 +89,24 @@ function startDaily(day = todayNum(), stars = false) {
   const d = dailyDef(day);
   par = d.par;
   begin(d);
-  $('hud-chapter').textContent = `Daily puzzle · ${new Date(DAY0 + (day - 1) * 864e5).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  $('hud-chapter').textContent = `Daily puzzle · ${new Date(2026, 11, 3 + day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
   $('hud-name').textContent = `Daily #${day}`;
   $('hud-par').textContent = String(par);
   updateHud();
   if (starRun) banner(`★ Star run: solve it in ${par} moves for ★★★.${daily.best[day] ? ` Your best: ${daily.best[day]}.` : ''}`, 4500);
-  else banner(daily.solved[day] ? 'You solved today\'s puzzle! Play it again any time.' : 'Today\'s puzzle. Same one for everyone, new one tomorrow.', 4500);
+  else banner(daily.solved[day] ? 'You solved today\'s puzzle! Play it again any time.' : 'Today\'s puzzle!' + mechanicTip(d.map.join('')), 6500);
+}
+
+/** The Daily can use pieces the campaign hasn't taught this player yet, so explain the ones in today's map. */
+function mechanicTip(map: string) {
+  const met = (name: string) => progress.cleared[CHAPTERS.find(c => c.name === name)!.start];
+  const tips: string[] = [];
+  if (map.includes('T') && !met('Split')) tips.push('Stand on the purple <b>split pad</b> to become two cubes.');
+  if (map.includes('P') && !met('Warp')) tips.push('Stand upright on a blue <b>portal</b> to pop out of its twin.');
+  if (map.includes('s') && !met('Circuit')) tips.push('Round <b>switches</b> raise bridges.');
+  if (map.includes('h') && !met('Circuit')) tips.push('<b>✚ Switches</b> need you standing up.');
+  if (map.includes('F') && !met('Glass')) tips.push('Lie flat to cross orange <b>glass</b>.');
+  return tips.slice(0, 2).map(t => ' ' + t).join('');
 }
 
 function begin(def: (typeof LEVELS)[number]) {
@@ -96,7 +115,8 @@ function begin(def: (typeof LEVELS)[number]) {
   history = [];
   moves = 0;
   hintsUsed = 0;
-  glassTold = false;
+  glassTold = wellTold = skipOffered = false;
+  hintTaps = 0;
   busy = false;
   queued = null;
   view.load(L, state);
@@ -170,7 +190,14 @@ function move(d: Dir) {
       sfx.tink();
       if (!glassTold) { glassTold = true; banner('Glass can\'t hold the block <b>standing up</b>. Lie it down to cross.', 3200); }
     }
-    view.nope(d, () => { busy = false; flush(); }, glass);
+    const ns = r.state;
+    const overWell = ns.kind === 'block' ? ns.o !== 'U' && blockCells(ns.x, ns.y, ns.o).some(([x, y]) => x === L.goal[0] && y === L.goal[1])
+      : (ns.active === 0 ? ns.a : ns.b).join() === L.goal.join();
+    if (overWell && !wellTold) {
+      wellTold = true;
+      banner(ns.kind === 'block' ? 'So close! The block has to land <b>standing up</b> to drop into the Well.' : 'One cube is too small for the Well. <b>Rejoin</b> them first.', 3600);
+    }
+    view.nope(d, () => { busy = false; if (queued === d) queued = null; flush(); }, glass);
     return;
   }
   busy = true;
@@ -278,8 +305,19 @@ function hint() {
   const arrow = dirToArrow(m.dir);
   document.querySelector(`.dpad [data-k="${arrow}"]`)?.classList.add('hint');
   const glyph = { up: '▲', down: '▼', left: '◀', right: '▶' }[arrow];
-  banner(`Hint: roll <b>${glyph}</b> — the Well is ${sol.moves} move${sol.moves === 1 ? '' : 's'} away.`);
+  hintTaps++;
+  const nx = levelIndex + 1;
+  if (hintTaps >= 3 && !skipOffered && dailyDay === null && !starRun && !progress.cleared[levelIndex] && nx < LEVELS.length && isOpen(nx)) {
+    skipOffered = true;
+    banner(`Hint: roll <b>${glyph}</b><br>Tricky one! <button type="button" class="skip" id="skip">Skip it for now →</button>`, 9000);
+    $('skip').addEventListener('click', e => { e.stopPropagation(); sfx.ui(); startLevel(nx); });
+    return;
+  }
+  banner(`Hint: roll <b>${glyph}</b>${starRun ? ` (${sol.moves} to go)` : ''}`);
 }
+
+/** Show the win card, unless the player already left for the level list. */
+function showWin() { setTimeout(() => { if (!$('hud').hidden) showOnly('win'); }, 250); }
 
 function finishDaily(day: number) {
   daily.solved[day] = true;
@@ -303,7 +341,7 @@ function finishDaily(day: number) {
   saveDaily();
   $('win-next').textContent = 'Share result';
   $('win-levels').textContent = 'Menu';
-  setTimeout(() => { showOnly('win'); }, 250);
+  showWin();
 }
 
 function shareText() {
@@ -355,8 +393,8 @@ function finish() {
   }
   saveProgress();
   const last = levelIndex === LEVELS.length - 1;
-  $('win-next').textContent = last ? 'All levels done ✓' : 'Next level →';
-  setTimeout(() => { showOnly('win'); }, 250);
+  $('win-next').textContent = last ? (clearedCount() === LEVELS.length ? 'All levels done ✓' : 'Back to levels') : 'Next level →';
+  showWin();
 }
 
 // ---------- screens ----------
@@ -369,7 +407,7 @@ function showOnly(id: string | null) {
 function renderLevels() {
   const list = $('level-list');
   list.innerHTML = '';
-  const open = unlockedUpTo();
+  const open = nextUp();
   CHAPTERS.forEach((ch, ci) => {
     const end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].start : LEVELS.length;
     const sec = document.createElement('div');
@@ -381,15 +419,15 @@ function renderLevels() {
     for (let i = ch.start; i < end; i++) {
       const b = document.createElement('button');
       b.type = 'button';
-      const locked = i > open;
+      const locked = !isOpen(i);
       const s = starsFor(i);
       const done = !!progress.cleared[i];
       b.className = 'lvl' + (locked ? ' locked' : '') + (i === open && !done ? ' next' : '') + (done ? ' done' : '');
       b.innerHTML = locked ? `🔒<small>${i + 1}</small>` : `${i + 1}<small>${s ? [1, 2, 3].map(k => `<span class="${k <= s ? '' : 'off'}">★</span>`).join('') : done ? '<span class="tick">✓</span>' : '&nbsp;'}</small>`;
-      b.title = locked ? `Finish level ${i} to unlock` : LEVELS[i].name;
-      b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: finish level ${i}` : `Level ${i + 1}: ${LEVELS[i].name}${done ? ', cleared' : ''}${s ? `, ${s} stars` : ''}`);
+      b.title = locked ? 'Clear more levels to unlock' : LEVELS[i].name;
+      b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: clear more levels first` : `Level ${i + 1}: ${LEVELS[i].name}${done ? ', cleared' : ''}${s ? `, ${s} stars` : ''}`);
       if (!locked) b.addEventListener('click', () => { unlock(); sfx.ui(); startLevel(i); });
-      else b.addEventListener('click', () => { sfx.bump(); $('levels-stars').textContent = `🔒 Finish level ${open + 1} to unlock`; setTimeout(() => ($('levels-stars').textContent = levelsSummary()), 2200); });
+      else b.addEventListener('click', () => { sfx.bump(); $('levels-stars').textContent = '🔒 Clear one to unlock more'; setTimeout(() => ($('levels-stars').textContent = levelsSummary()), 2200); });
       grid.appendChild(b);
     }
     sec.appendChild(grid);
@@ -403,7 +441,7 @@ function openMenu() {
   playing = false;
   $('hud').hidden = true;
   $('stars-total').textContent = `✓ ${clearedCount()}/${LEVELS.length}`;
-  $('play').textContent = progress.cleared[0] ? `Continue · Level ${unlockedUpTo() + 1}` : 'Play';
+  $('play').textContent = clearedCount() ? `Continue · Level ${nextUp() + 1}` : 'Play';
   const t = todayNum(), n = streak();
   $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.solved[t] ? '✓ Done' : `#${t}`}${n ? ` · 🔥${n} day${n === 1 ? '' : 's'}` : ''}</span><small class="sub">${daily.solved[t] ? 'Come back tomorrow for a new one' : 'A new puzzle every day, the same for everyone'}</small>`;
   showOnly('menu');
@@ -414,11 +452,11 @@ function openLevels() {
   renderLevels();
   showOnly('levels');
   // Jump to the next level to play, so later chapters aren't hidden below the fold.
-  const next = document.querySelector('#level-list .lvl.next') || document.querySelectorAll('#level-list .lvl:not(.locked)')[unlockedUpTo()];
-  if (next && unlockedUpTo() > 0) next.scrollIntoView({ block: 'center' });
+  const next = document.querySelector('#level-list .lvl.next') || document.querySelector('#level-list .lvl');
+  if (next && clearedCount() > 0) next.scrollIntoView({ block: 'center' });
 }
 
-$('play').addEventListener('click', () => { unlock(); sfx.ui(); startLevel(unlockedUpTo()); });
+$('play').addEventListener('click', () => { unlock(); sfx.ui(); startLevel(nextUp()); });
 $('daily-btn').addEventListener('click', () => { unlock(); sfx.ui(); startDaily(); });
 $('levels-btn').addEventListener('click', () => { unlock(); sfx.ui(); openLevels(); });
 $('how-btn').addEventListener('click', () => { unlock(); sfx.ui(); showOnly('how'); });
@@ -436,7 +474,10 @@ $('hint').addEventListener('click', hint);
 $('swap').addEventListener('click', swap);
 
 const mb = $('music-btn'), sb = $('sfx-btn');
-const syncToggles = () => { const p = getPrefs(); mb.setAttribute('aria-pressed', String(p.musicOn)); sb.setAttribute('aria-pressed', String(p.sfxOn)); };
+const syncToggles = () => { const p = getPrefs(); mb.setAttribute('aria-pressed', String(p.musicOn)); sb.setAttribute('aria-pressed', String(p.sfxOn)); const any = p.musicOn || p.sfxOn; $('mute').textContent = any ? '🔊' : '🔇'; $('mute').setAttribute('aria-label', any ? 'Mute' : 'Unmute'); };
+const mute = $('mute');
+mute.addEventListener('click', () => { unlock(); const p = getPrefs(); const on = !(p.musicOn || p.sfxOn); setMusic(on); setSfx(on); syncToggles(); sfx.ui(); mute.blur(); });
+document.addEventListener('visibilitychange', () => pauseAudio(document.hidden));
 mb.addEventListener('click', () => { unlock(); setMusic(!getPrefs().musicOn); syncToggles(); });
 sb.addEventListener('click', () => { unlock(); setSfx(!getPrefs().sfxOn); syncToggles(); sfx.ui(); });
 syncToggles();
@@ -449,8 +490,8 @@ document.querySelectorAll<HTMLButtonElement>('.dpad button').forEach(b => {
 // keyboard
 window.addEventListener('keydown', e => {
   const k = e.key;
-  if (!$('win').hidden && dailyDay !== null && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }
-  if (!$('win').hidden && (k === 'r' || k === 'R')) { $('win-replay').click(); return; }
+  if (!$('win').hidden && dailyDay !== null && (k === 'Enter' || k === ' ')) { if (!(e.target instanceof HTMLButtonElement)) e.preventDefault(); return; }
+  if (!$('win').hidden && (k === 'r' || k === 'R')) { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay, starRun); else startLevel(levelIndex, starRun); return; }
   if (!$('win').hidden && (k === 'Enter' || k === ' ')) { e.preventDefault(); $('win-next').click(); return; }
   if (k === 'Escape') { if (playing) { $('hud').hidden = true; openLevels(); } else if (!$('levels').hidden || !$('how').hidden) openMenu(); return; }
   if (!playing) return;
@@ -465,20 +506,21 @@ window.addEventListener('keydown', e => {
 // swipe on the canvas
 let touchStart: { x: number; y: number; t: number } | null = null;
 canvas.addEventListener('pointerdown', e => { touchStart = { x: e.clientX, y: e.clientY, t: performance.now() }; unlock(); });
-canvas.addEventListener('pointerup', e => {
+// Roll as soon as the finger has clearly travelled, rather than waiting for it to lift.
+canvas.addEventListener('pointermove', e => {
   if (!touchStart) return;
-  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y, l = Math.hypot(dx, dy);
+  if (l < 28) return;
   touchStart = null;
-  if (Math.hypot(dx, dy) < 24) return;
-  const l = Math.hypot(dx, dy);
   move(screenToDir(dx / l, dy / l));
 });
+canvas.addEventListener('pointerup', () => (touchStart = null));
 canvas.addEventListener('pointercancel', () => (touchStart = null));
 
 // ---------- loop ----------
 let last = performance.now();
 function frame(now: number) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   view.update(dt);
   requestAnimationFrame(frame);
@@ -486,7 +528,7 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Menu backdrop: show the next level slowly behind the menu.
-view.load(L = parseLevel(LEVELS[unlockedUpTo()]), (state = initialState(L)));
+view.load(L = parseLevel(LEVELS[nextUp()]), (state = initialState(L)));
 openMenu();
 
 // service worker (relative so it works under any base path)
