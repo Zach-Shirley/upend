@@ -482,10 +482,15 @@ $('win-next').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null)
 // From the win card, replay is always a ★ star run (going for the fewest moves).
 $('win-replay').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay, true); else startLevel(levelIndex, true); });
 $('win-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; if (dailyDay !== null) { dailyDay = null; openMenu(); } else openLevels(); });
-$('undo').addEventListener('click', undo);
+/** Act the moment a finger lands: browsers drop the later "click" when another touch follows quickly (two thumbs). */
+function onPress(id: string, fn: () => void) {
+  $(id).addEventListener('pointerdown', e => { if (e.button === 0) fn(); });
+  $(id).addEventListener('click', e => { if (e.detail === 0) fn(); }); // keyboard and screen readers
+}
+onPress('undo', undo);
 $('restart').addEventListener('click', restart);
-$('hint').addEventListener('click', hint);
-$('swap').addEventListener('click', swap);
+onPress('hint', hint);
+onPress('swap', swap);
 
 const mb = $('music-btn'), sb = $('sfx-btn');
 const syncToggles = () => { const p = getPrefs(); mb.setAttribute('aria-pressed', String(p.musicOn)); sb.setAttribute('aria-pressed', String(p.sfxOn)); const any = p.musicOn || p.sfxOn; $('mute').textContent = any ? '🔊' : '🔇'; $('mute').setAttribute('aria-label', any ? 'Mute' : 'Unmute'); };
