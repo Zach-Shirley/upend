@@ -149,6 +149,9 @@ h2 { margin: 0; }
 .dpad [data-k='up'] { grid-area: 1 / 2; } .dpad [data-k='left'] { grid-area: 2 / 1; }
 .dpad [data-k='right'] { grid-area: 2 / 3; } .dpad [data-k='down'] { grid-area: 3 / 2; }
 
+/* Slow devices: blurring the moving scene behind every button costs more than it shows. */
+[data-quality] :is(.overlay, .round, .title-pill, .stat-pill, .banner, .act, .dpad button) { backdrop-filter: none; }
+
 /* win */
 #mute { margin-left: auto; }
 #win .panel { animation: winIn 0.55s cubic-bezier(.2, .9, .3, 1.15) both; }

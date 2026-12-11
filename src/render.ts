@@ -89,6 +89,8 @@ export class View {
   quality = 0;
   private slowT = 0;
   private avgDt = 1 / 60;
+  /** Seconds left of redrawing shadows after the last movement. */
+  private shadowT = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -96,6 +98,7 @@ export class View {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false; // redrawn only while something moves, see update()
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -211,7 +214,7 @@ export class View {
       uniforms: { uTime: { value: 0 }, uBoost: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uBoost;
-        void main(){ float a = pow(1.0 - vUv.y, 2.2) * (0.32 + 0.08*sin(uTime*2.0 + vUv.y*9.0)) * (1.0 + uBoost*3.0);
+        void main(){ float a = pow(max(1.0 - vUv.y, 0.0), 2.2) * (0.32 + 0.08*sin(uTime*2.0 + vUv.y*9.0)) * (1.0 + uBoost*3.0);
         gl_FragColor = vec4(vec3(1.0,0.22,0.36)*a, a); }`,
     });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 6, 32, 1, true).translate(0, 3, 0), beamMat);
@@ -221,6 +224,8 @@ export class View {
     this.scene.add(this.goalGroup);
 
     this.composer = new EffectComposer(this.renderer);
+    // the canvas's own smoothing doesn't reach the glow passes, so smooth its buffers (it swaps the two every frame)
+    for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) t.samples = 4;
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.55, 0.82);
     this.composer.addPass(this.bloom);
@@ -253,10 +258,25 @@ export class View {
 
   cellPos(x: number, y: number) { return new THREE.Vector3(x - this.off.x, 0, y - this.off.z); }
 
+  /** Empty the stage and free what each level made for itself (shared materials, textures and shapes stay). */
+  private clearStage() {
+    const keep = new Set<unknown>([...Object.values(this.mats), ...Object.values(this.tex), ...Object.values(this.geo)]);
+    this.stage.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      if (!keep.has(o.geometry)) o.geometry.dispose();
+      const m = o.material as THREE.MeshBasicMaterial;
+      if (m.map && !keep.has(m.map)) m.map.dispose();
+      if (!keep.has(m)) m.dispose();
+    });
+    this.stage.clear();
+    // effects cut short by leaving mid-animation would otherwise hang in the air
+    for (const o of this.scene.children.filter(c => c.userData.fx)) this.scene.remove(o);
+  }
+
   load(L: Level, s: State) {
     this.L = L;
     this.anims = [];
-    for (const o of [...this.stage.children]) this.stage.remove(o);
+    this.clearStage();
     this.tiles.clear();
     this.bridgeMeshes = [];
     this.switchMeshes.clear();
@@ -398,6 +418,7 @@ export class View {
 
   setState(s: State, instant = false) {
     this.state = s;
+    this.shadowT = 1.2;
     if (s.kind === 'block') {
       this.block.visible = true;
       this.block.matrix.copy(this.blockMatrix(s.x, s.y, s.o));
@@ -503,7 +524,8 @@ export class View {
 
   animateWin(s: State, onDone: () => void) {
     if (s.kind !== 'block') { onDone(); return; }
-    setTimeout(() => this.winBurst(), 450);
+    const won = this.L;
+    setTimeout(() => { if (this.L === won) this.winBurst(); }, 450);
     const M0 = this.blockMatrix(s.x, s.y, s.o);
     const beam = this.goalGroup.getObjectByName('beam') as THREE.Mesh;
     const um = (beam.material as THREE.ShaderMaterial).uniforms;
@@ -543,6 +565,7 @@ export class View {
     for (const [x, y] of cells) {
       const m = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ map: this.tex.pulse, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       m.position.copy(this.cellPos(x, y)); m.position.y = 0.02;
+      m.userData.fx = true;
       this.scene.add(m);
       this.anims.push({ t: 0, dur: 0.45, tick: k => { m.scale.setScalar(0.8 + k * 0.6); (m.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - k); }, done: () => { this.scene.remove(m); (m.material as THREE.Material).dispose(); } });
     }
@@ -583,6 +606,7 @@ export class View {
     const mat = (this.embers.material as THREE.PointsMaterial).clone();
     mat.size = 0.28; mat.color.setHex(0xffc0cc); mat.opacity = 1;
     const pts = new THREE.Points(geo, mat);
+    pts.userData.fx = true;
     this.scene.add(pts);
     let last = 0;
     this.anims.push({ t: 0, dur: 1.6, tick: k => {
@@ -592,12 +616,12 @@ export class View {
       a.needsUpdate = true; mat.opacity = 1 - k;
     }, done: () => { this.scene.remove(pts); geo.dispose(); mat.dispose(); } });
   }
-  bump(d: Dir) {
+  bump(d: Dir, onDone: () => void) {
     const [dx, dz] = d === 'E' ? [1, 0] : d === 'W' ? [-1, 0] : d === 'S' ? [0, 1] : [0, -1];
     const s = this.state!;
     const mesh = s.kind === 'block' ? this.block : this.shards[s.active];
     const M0 = mesh.matrix.clone();
-    this.anims.push({ t: 0, dur: 0.18, tick: k => { const m = M0.clone(); const a = Math.sin(Math.PI * k) * 0.12; m.elements[12] += dx * a; m.elements[14] += dz * a; mesh.matrix.copy(m); mesh.matrixWorldNeedsUpdate = true; }, done: () => { mesh.matrix.copy(M0); } });
+    this.anims.push({ t: 0, dur: 0.18, tick: k => { const m = M0.clone(); const a = Math.sin(Math.PI * k) * 0.12; m.elements[12] += dx * a; m.elements[14] += dz * a; mesh.matrix.copy(m); mesh.matrixWorldNeedsUpdate = true; }, done: () => { mesh.matrix.copy(M0); mesh.matrixWorldNeedsUpdate = true; onDone(); } });
   }
 
   /** A move that isn't allowed (edge, or standing on glass): lean about 10 degrees that way, then settle back with a small wobble. */
@@ -644,6 +668,7 @@ export class View {
     this.quality++;
     if (this.quality === 1) {
       this.renderer.setPixelRatio(1);
+      this.composer.setPixelRatio(1);
       this.resize(this.w, this.h);
     } else {
       this.renderer.shadowMap.enabled = false;
@@ -660,7 +685,7 @@ export class View {
       a.t += dt;
       const k = clamp01(a.t / a.dur);
       a.tick(k);
-      if (k >= 1) { this.anims.splice(this.anims.indexOf(a), 1); a.done?.(); }
+      if (k >= 1) { const i = this.anims.indexOf(a); if (i >= 0) this.anims.splice(i, 1); a.done?.(); }
     }
     // tile intro + bridges
     this.introT += dt;
@@ -717,6 +742,10 @@ export class View {
     if (this.shake > 0) { cam.x += (Math.random() - 0.5) * this.shake; cam.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.pow(0.001, dt); }
     this.camera.position.copy(cam);
     this.camera.lookAt(this.camLook);
+    // shadows only change while the block, tiles or bridges move
+    if (this.anims.length || this.introT < 2.5) this.shadowT = 1.2;
+    this.shadowT -= dt;
+    if (this.shadowT > 0) this.renderer.shadowMap.needsUpdate = true;
     if (this.quality >= 2) this.renderer.render(this.scene, this.camera);
     else this.composer.render();
   }

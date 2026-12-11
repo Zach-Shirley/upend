@@ -18,7 +18,8 @@ function impulse(c: AudioContext, secs: number) {
 }
 
 export function unlock() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (ctx) { // iOS also reports 'interrupted' after a call or a trip to another app
+    if (ctx.state !== 'running' && !document.hidden) void ctx.resume(); return; }
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   ctx = new AC();

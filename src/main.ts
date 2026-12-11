@@ -70,7 +70,11 @@ let history: State[] = [];
 let moves = 0;
 let playing = false;
 let busy = false;
-let queued: Dir | null = null;
+/** Presses made while the block is still moving, played in order as soon as it settles. */
+type Action = Dir | 'swap' | 'undo' | 'hint';
+let queue: Action[] = [];
+const QUEUE_MAX = 3;
+function enqueue(a: Action) { if (queue.length < QUEUE_MAX) queue.push(a); }
 let hintsUsed = 0;
 let glassTold = false;
 let wellTold = false;
@@ -118,7 +122,7 @@ function begin(def: (typeof LEVELS)[number]) {
   glassTold = wellTold = skipOffered = false;
   hintTaps = 0;
   busy = false;
-  queued = null;
+  queue = [];
   view.load(L, state);
   playing = true;
   showOnly(null);
@@ -175,12 +179,12 @@ function clearHint() {
 
 function move(d: Dir) {
   if (!playing) return;
-  if (busy) { queued = d; return; }
   unlock();
+  if (busy) { enqueue(d); return; }
   clearHint();
   const prev = state;
   const r = step(L, prev, d);
-  if (r.outcome === 'blocked') { view.bump(d); sfx.bump(); return; }
+  if (r.outcome === 'blocked') { busy = true; sfx.bump(); view.bump(d, () => { busy = false; while (queue[0] === d) queue.shift(); flush(); }); return; }
   if (r.outcome === 'fall' || r.outcome === 'break') {
     // Not allowed: the block leans that way and rocks back. Nothing is lost, no move counted.
     busy = true;
@@ -197,7 +201,7 @@ function move(d: Dir) {
       wellTold = true;
       banner(ns.kind === 'block' ? 'So close! The block has to land <b>standing up</b> to drop into the Well.' : 'One cube is too small for the Well. <b>Rejoin</b> them first.', 3600);
     }
-    view.nope(d, () => { busy = false; if (queued === d) queued = null; flush(); }, glass);
+    view.nope(d, () => { busy = false; while (queue[0] === d) queue.shift(); flush(); }, glass);
     return;
   }
   busy = true;
@@ -249,10 +253,17 @@ function move(d: Dir) {
   });
 }
 
-function flush() { if (queued) { const q = queued; queued = null; move(q); } }
+function flush() {
+  while (!busy && playing && queue.length) {
+    const a = queue.shift()!;
+    if (a === 'swap') swap(); else if (a === 'undo') undo(); else if (a === 'hint') hint(); else move(a);
+  }
+}
 
 function undo() {
-  if (!playing || busy || !history.length) return;
+  if (!playing) return;
+  if (busy) { enqueue('undo'); return; }
+  if (!history.length) return;
   state = history.pop()!;
   moves = Math.max(0, moves - 1);
   view.setState(state);
@@ -269,7 +280,9 @@ function restart() {
 }
 
 function swap() {
-  if (!playing || busy || state.kind !== 'split') return;
+  if (!playing) return;
+  if (busy) { enqueue('swap'); return; }
+  if (state.kind !== 'split') return;
   state = swapShard(state);
   view.setState(state);
   sfx.ui();
@@ -291,7 +304,8 @@ function dirToArrow(d: Dir): string {
 }
 
 function hint() {
-  if (!playing || busy) return;
+  if (!playing) return;
+  if (busy) { enqueue('hint'); return; }
   unlock();
   const sol = solve(L, 2_000_000, state);
   if (!sol) { banner('No way forward from here. Try <b>Undo</b> or <b>Restart</b>.'); return; }
@@ -478,6 +492,8 @@ const syncToggles = () => { const p = getPrefs(); mb.setAttribute('aria-pressed'
 const mute = $('mute');
 mute.addEventListener('click', () => { unlock(); const p = getPrefs(); const on = !(p.musicOn || p.sfxOn); setMusic(on); setSfx(on); syncToggles(); sfx.ui(); mute.blur(); });
 document.addEventListener('visibilitychange', () => pauseAudio(document.hidden));
+window.addEventListener('pagehide', () => pauseAudio(true));
+window.addEventListener('pageshow', () => pauseAudio(document.hidden));
 mb.addEventListener('click', () => { unlock(); setMusic(!getPrefs().musicOn); syncToggles(); });
 sb.addEventListener('click', () => { unlock(); setSfx(!getPrefs().sfxOn); syncToggles(); sfx.ui(); });
 syncToggles();
@@ -492,11 +508,11 @@ window.addEventListener('keydown', e => {
   const k = e.key;
   if (!$('win').hidden && dailyDay !== null && (k === 'Enter' || k === ' ')) { if (!(e.target instanceof HTMLButtonElement)) e.preventDefault(); return; }
   if (!$('win').hidden && (k === 'r' || k === 'R')) { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay, starRun); else startLevel(levelIndex, starRun); return; }
-  if (!$('win').hidden && (k === 'Enter' || k === ' ')) { e.preventDefault(); $('win-next').click(); return; }
+  if (!$('win').hidden && (k === 'Enter' || k === ' ')) { if (e.target instanceof HTMLButtonElement && $('win').contains(e.target)) return; e.preventDefault(); $('win-next').click(); return; }
   if (k === 'Escape') { if (playing) { $('hud').hidden = true; openLevels(); } else if (!$('levels').hidden || !$('how').hidden) openMenu(); return; }
   if (!playing) return;
   const map: Record<string, string> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
-  if (map[k]) { e.preventDefault(); const [x, y] = ARROW[map[k]]; move(screenToDir(x, y)); return; }
+  if (map[k]) { e.preventDefault(); if (e.repeat && busy && queue.length) return; const [x, y] = ARROW[map[k]]; move(screenToDir(x, y)); return; }
   if (k === ' ' || k === 'Tab' || k === 'q' || k === 'Q') { e.preventDefault(); swap(); return; }
   if (k === 'z' || k === 'Z' || k === 'u' || k === 'U' || k === 'Backspace') { e.preventDefault(); undo(); return; }
   if (k === 'r' || k === 'R') { restart(); return; }
@@ -504,18 +520,19 @@ window.addEventListener('keydown', e => {
 });
 
 // swipe on the canvas
-let touchStart: { x: number; y: number; t: number } | null = null;
-canvas.addEventListener('pointerdown', e => { touchStart = { x: e.clientX, y: e.clientY, t: performance.now() }; unlock(); });
+let touchStart: { id: number; x: number; y: number } | null = null;
+canvas.addEventListener('pointerdown', e => { unlock(); touchStart = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 // Roll as soon as the finger has clearly travelled, rather than waiting for it to lift.
 canvas.addEventListener('pointermove', e => {
-  if (!touchStart) return;
+  if (touchStart?.id !== e.pointerId) return;
   const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y, l = Math.hypot(dx, dy);
   if (l < 28) return;
   touchStart = null;
   move(screenToDir(dx / l, dy / l));
 });
-canvas.addEventListener('pointerup', () => (touchStart = null));
-canvas.addEventListener('pointercancel', () => (touchStart = null));
+const endTouch = (e: PointerEvent) => { if (touchStart?.id === e.pointerId) touchStart = null; };
+canvas.addEventListener('pointerup', endTouch);
+canvas.addEventListener('pointercancel', endTouch);
 
 // ---------- loop ----------
 let last = performance.now();
