@@ -170,6 +170,12 @@ export class View {
       c.strokeStyle = '#9fe0ff'; c.lineWidth = 6; c.shadowBlur = 14; c.shadowColor = '#3aa0ff';
       for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(s / 2, s / 2, s * (0.12 + k * 0.09), k * 2.1, k * 2.1 + Math.PI * 1.3); c.stroke(); }
     });
+    // ice: pale, glossy and cool, with frost streaks, so it reads apart from the blue portals
+    this.mats.ice = new THREE.MeshPhysicalMaterial({ color: 0x2a4656, metalness: 0.2, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04, emissive: 0x3a90b8, emissiveIntensity: 0.32, envMapIntensity: 1.4 });
+    this.tex.ice = outlineTex('#d8f6ff', 0.85, (c, s) => {
+      c.strokeStyle = 'rgba(225,248,255,0.75)'; c.lineWidth = 3; c.shadowBlur = 8; c.shadowColor = '#bfefff'; c.lineCap = 'round';
+      for (const [x0, y0, x1, y1] of [[0.26, 0.36, 0.5, 0.24], [0.3, 0.62, 0.68, 0.42], [0.5, 0.78, 0.74, 0.66]]) { c.beginPath(); c.moveTo(s * x0, s * y0); c.lineTo(s * x1, s * y1); c.stroke(); }
+    });
     this.mats.portal = new THREE.MeshPhysicalMaterial({ color: 0x0c1a2a, metalness: 0.6, roughness: 0.3, clearcoat: 0.8, emissive: 0x0a3a6a, emissiveIntensity: 0.5 });
     this.tex.split = outlineTex('#e070ff', 0.9, (c, s) => {
       c.fillStyle = '#f2a8ff'; c.shadowBlur = 16; c.shadowColor = '#d040ff';
@@ -301,6 +307,7 @@ export class View {
       if (t === 'fragile') { mat = this.mats.fragile; tex = this.tex.fragile; }
       if (t === 'split') { mat = this.mats.split; tex = this.tex.split; }
       if (t === 'portal') { mat = this.mats.portal; tex = this.tex.portal; }
+      if (t === 'ice') { mat = this.mats.ice; tex = this.tex.ice; }
       if (t === 'bridge') {
         const gi = L.bridgeAt.get(y * L.w + x)!;
         topColor = GROUP_COLORS[gi % 3];

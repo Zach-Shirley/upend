@@ -15,6 +15,7 @@ export const CHAPTERS = [
   { name: 'Warp', blurb: 'A new trick: portals', start: 37 },
   { name: 'Relay', blurb: 'Portals meet switches', start: 44 },
   { name: 'Apex', blurb: 'The summit', start: 52 },
+  { name: 'Frost', blurb: 'A new trick: ice', start: 60 },
 ];
 
 export const MANIFEST: Entry[] = [
@@ -22,13 +23,13 @@ export const MANIFEST: Entry[] = [
   { src: hand(['ooo......', 'oSoooooGo', 'ooo......']), name: 'First Tip', tip: 'Roll with the <b>arrow keys</b>, <b>WASD</b>, the pad, or a <b>swipe</b>. Stand the block upright on the glowing <b>Well</b>.' },
   { src: hand(['ooo.......', 'oSoooo....', 'ooooooo...', '...ooooo..', '....ooooo.', '.....ooGo.', '......ooo.']), name: 'The Bend', tip: 'Lying down, it rolls sideways too. Line it up so it lands <b>upright</b> on the Well.' },
   { src: 'p1', name: 'Courtyard' },
-  { src: 'p2', name: 'Sidestep', tip: 'You can't fall off: the block just wobbles at the edge. Try <b>✦ Hint</b> if you get stuck.' },
+  { src: 'p2', name: 'Sidestep', tip: "You can't fall off: the block just wobbles at the edge. Try <b>✦ Hint</b> if you get stuck." },
   { src: 'p3', name: 'Long Drop' },
   { src: 'p4', name: 'Switchback' },
   { src: 'p7', name: 'Crown' },
   { src: 'p5', name: 'Narrows' },
   // Glass
-  { src: 'f1', name: 'Glasswork', tip: 'Orange <b>glass</b> holds the block lying down, but it can't <b>stand upright</b> on it.' },
+  { src: 'f1', name: 'Glasswork', tip: "Orange <b>glass</b> holds the block lying down, but it can't <b>stand upright</b> on it." },
   { src: 'f2', name: 'Hairline' },
   { src: 'f5', name: 'Fault Lines' },
   { src: 'f4', name: 'Shatterpoint' },
@@ -87,4 +88,15 @@ export const MANIFEST: Entry[] = [
   { src: 'z3', name: 'Zigzag' },
   { src: 'z10', name: 'Summit Gate' },
   { src: 'z1', name: 'Apex' },
+  // Frost: ice. A roll that leaves the block wholly on ice carries on by itself. Starts gentle again after Apex.
+  { src: hand(['ooo......ooo', 'oSoIIIIIIoGo', 'ooo......ooo']), name: 'First Frost', tip: 'Pale <b>ice</b> is slippery. When a roll leaves the block wholly on ice, it keeps rolling until it reaches solid ground.' },
+  { src: hand(['oooo.......', 'oSooIIIIIG.', 'oooo.......']), name: 'Turnabout', tip: 'Slides keep the rhythm of the roll. Wrong way up at the end? Turn the block on solid floor <b>before</b> you slide.' },
+  { src: 'i5', name: 'Black Ice' },
+  { src: 'i7', name: 'Glide' },
+  { src: 'i10', name: 'Drift' },
+  { src: 'i12', name: 'Cold Snap' },
+  { src: 'i14', name: 'Frostbite' },
+  { src: 'i16', name: 'Snowblind' },
+  { src: 'i18', name: 'Whiteout' },
+  { src: 'i21', name: 'Polar Night' },
 ];

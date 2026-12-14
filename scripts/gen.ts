@@ -29,7 +29,8 @@ function toDef(G: G): LevelDef {
   return def;
 }
 
-const isFloorish = (c: string) => c === 'o' || c === 'F';
+const isFloorish = (c: string) => c === 'o' || c === 'F' || c === 'I';
+const SLIDES = +(process.env.SLIDES ?? 4);
 
 function score(G: G): { s: number; par: number } {
   let def: LevelDef;
@@ -47,6 +48,16 @@ function score(G: G): { s: number; par: number } {
     if (nf < 3) s -= 10;
     const easy = solve(parseLevel({ ...def, map: map.map(r => r.replace(/F/g, 'o')) }), 400000);
     if (easy) s += Math.min(8, (par - easy.moves) * 1.5);
+  }
+  if (mode === 'ice') {
+    // ice must matter: as plain floor the level is unsolvable or a different length, and the best route slides
+    const ni = G.g.flat().filter(c => c === 'I').length;
+    if (ni < 3) s -= 10;
+    const plain = solve(parseLevel({ ...def, map: map.map(r => r.replace(/I/g, 'o')) }), 400000);
+    if (plain && Math.abs(plain.moves - par) < 2) s -= 30;
+    let st = initialState(L), slides = 0;
+    for (const m of sol.path) { const r = step(L, st, m.dir); if (r.slid) slides += r.slid.length; st = r.state; }
+    s += Math.min(SLIDES, slides) * 2 - (slides < 1 ? 30 : 0);
   }
   if (G.sw.length) {
     // bridges must matter: with bridge cells removed the goal is unreachable
@@ -113,7 +124,8 @@ function mutate(G0: G): G {
   const x = ri(W), y = ri(H), c = g[y][x];
   if (k < 0.7) {
     const glass = mode === 'fragile' || mode === 'mix' || mode === 'warpglass';
-    if (c === '.') g[y][x] = glass && rnd() < 0.3 ? 'F' : 'o';
+    if (mode === 'ice' && (c === '.' || c === 'o' || c === 'I')) g[y][x] = c === 'I' ? (rnd() < 0.5 ? 'o' : '.') : rnd() < 0.45 ? 'I' : c === '.' ? 'o' : '.';
+    else if (c === '.') g[y][x] = glass && rnd() < 0.3 ? 'F' : 'o';
     else if (c === 'o') g[y][x] = glass && rnd() < 0.3 ? 'F' : '.';
     else if (c === 'F') g[y][x] = rnd() < 0.5 ? 'o' : '.';
   } else if (k < 0.8) {
@@ -170,10 +182,10 @@ if (!best || best.s < -1e8) { console.log('FAILED'); process.exit(1); }
     const c = q.pop()!;
     for (const sh of c.kind === 'split' ? [0, 1] as const : [undefined]) {
       const base = sh === undefined ? c : { ...(c as Extract<State, { kind: 'split' }>), active: sh };
-      for (const d of DIRS) { const r = step(L, base, d); if (r.outcome !== 'ok') continue; const k = stateKey(r.state); if (!seen.has(k)) { seen.add(k); mark(r.state); q.push(r.state); } }
+      for (const d of DIRS) { const r = step(L, base, d); if (r.outcome !== 'ok') continue; r.slid?.forEach(mark); const k = stateKey(r.state); if (!seen.has(k)) { seen.add(k); mark(r.state); q.push(r.state); } }
     }
   }
-  best.G.g.forEach((r, y) => r.forEach((c, x) => { if ((c === 'o' || c === 'F') && !used.has(x + ',' + y)) r[x] = '.'; }));
+  best.G.g.forEach((r, y) => r.forEach((c, x) => { if ((c === 'o' || c === 'F' || c === 'I') && !used.has(x + ',' + y)) r[x] = '.'; }));
 }
 const def = toDef(best.G);
 console.log(`// mode=${mode} par=${best.par} score=${best.s.toFixed(1)}`);

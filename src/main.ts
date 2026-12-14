@@ -110,6 +110,7 @@ function mechanicTip(map: string) {
   if (map.includes('s') && !met('Circuit')) tips.push('Round <b>switches</b> raise bridges.');
   if (map.includes('h') && !met('Circuit')) tips.push('<b>✚ Switches</b> need you standing up.');
   if (map.includes('F') && !met('Glass')) tips.push('Lie flat to cross orange <b>glass</b>.');
+  if (map.includes('I') && !met('Frost')) tips.push('The block slides across pale <b>ice</b>.');
   return tips.slice(0, 2).map(t => ' ' + t).join('');
 }
 
@@ -209,8 +210,19 @@ function move(d: Dir) {
   history.push(prev);
   updateHud();
   const isShard = prev.kind === 'split';
-  view.animateRoll(prev, d, r.state, isShard ? 0.13 : 0.17, () => {
-    if (isShard) sfx.shard(); else sfx.roll(r.state.kind === 'block' && r.state.o === 'U');
+  // On ice the block rolls on by itself: play each extra roll, a little quicker, before the usual landing.
+  const rests = r.slid ? [r.first!, ...r.slid] : [r.state];
+  const rollFrom = (k: number, from: State, done: () => void) => {
+    if (k === rests.length) { done(); return; }
+    if (k > 0) sfx.slide(k);
+    view.animateRoll(from, d, rests[k], k === 0 ? (isShard ? 0.13 : 0.17) : 0.12, () => {
+      if (k === 0) { if (isShard) sfx.shard(); else sfx.roll(rests[0].kind === 'block' && rests[0].o === 'U'); }
+      rollFrom(k + 1, rests[k], done);
+    });
+  };
+  // the first slide ever gets a word of explanation (the chapter's first tip may have scrolled away)
+  if (r.slid && !localStorage.getItem('upend.seenIce')) { localStorage.setItem('upend.seenIce', '1'); banner('Whee! On <b>ice</b> the block keeps rolling until it reaches solid ground.', 4000); }
+  rollFrom(0, prev, () => {
     if (r.outcome === 'ok' && !r.split && !r.warpFrom) {
       const ns = r.state;
       if (ns.kind === 'block') view.landPulse(blockCells(ns.x, ns.y, ns.o));

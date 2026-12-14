@@ -60,6 +60,34 @@ describe('engine rules', () => {
     const lying = step(L, { kind: 'block', x: 1, y: 1, o: 'U', mask: 0 }, 'E'); // lying over (2,1)-(3,1)
     expect(lying.warpFrom).toBeUndefined();
   });
+  it('ice: a roll ending wholly on ice carries on until it leaves the ice', () => {
+    const L = parseLevel({ name: 't', map: ['oSoIIIIooGo'] });
+    // upright at 1 → E lies on 2-3 (half on ice): no slide
+    expect(step(L, initialState(L), 'E').slid).toBeUndefined();
+    // lying on 3-4 (both ice) after rolling E from upright at 2: slides U5, X6-7 (6 ice, 7 floor) stops
+    const r = step(L, { kind: 'block', x: 2, y: 0, o: 'U', mask: 0 }, 'E');
+    expect(r.outcome).toBe('ok');
+    expect(r.slid!.map(s => s.kind === 'block' && [s.x, s.o].join(''))).toEqual(['5U', '6X']);
+    expect(r.state).toMatchObject({ x: 6, o: 'X' });
+  });
+  it('ice: a slide stops at the edge instead of falling, and can end in the Well', () => {
+    const edge = parseLevel({ name: 't', map: ['GoSoII'] });
+    const r = step(edge, { kind: 'block', x: 2, y: 0, o: 'U', mask: 0 }, 'E'); // X on 3-4, next roll would fall
+    expect(r.outcome).toBe('ok');
+    expect(r.slid).toBeUndefined();
+    const well = parseLevel({ name: 't', map: ['oSoIIG'] });
+    const w = step(well, { kind: 'block', x: 2, y: 0, o: 'U', mask: 0 }, 'E'); // X on 3-4 (ice) → slides upright onto G
+    expect(w.outcome).toBe('win');
+    expect(w.slid!.length).toBe(1);
+  });
+  it('ice: a cube slides too, and stops beside its twin (merging)', () => {
+    const L = parseLevel({ name: 't', map: ['oSoT....', 'oIIIIIo.', 'ooooooGo'], splits: [{ at: [3, 0], a: [0, 1], b: [6, 1] }] });
+    let s: State = { kind: 'split', a: [0, 1], b: [6, 1], active: 0, mask: 0 };
+    const r = step(L, s, 'E'); // a onto ice at 1 → slides 2,3,4, then 5 is beside b at 6: merge at 4? no: it stops on reaching 5 (next to b)
+    expect(r.merged).toBe(true);
+    expect(r.state).toMatchObject({ kind: 'block', x: 5, y: 1, o: 'X' });
+    s = r.state;
+  });
   it('stars: par = 3, within 1.5x+2 = 2, else 1', () => {
     expect(stars(10, 10)).toBe(3);
     expect(stars(17, 10)).toBe(2);
@@ -134,6 +162,20 @@ describe('each mechanic matters where it is taught', () => {
       if (noPortals) expect(noPortals.moves, d.name).toBeGreaterThan(PARS[i] + 3);
       const noBridges = d.map.map(r => r.replace(/b/g, '.').replace(/[sh]/g, 'o'));
       expect(solve(parseLevel({ name: d.name, map: noBridges, portals: d.portals })), d.name).toBeNull();
+    }
+  });
+  it('Frost levels need their ice and slide at least once', () => {
+    const c = CHAPTERS.findIndex(ch => ch.name === 'Frost');
+    const [a, b] = chapterRange(c);
+    expect(b - a).toBeGreaterThanOrEqual(8);
+    for (let i = a; i < b; i++) {
+      const d = LEVELS[i];
+      expect(d.map.join('')).toMatch(/^[.oSGI]+$/);
+      const plain = solve(parseLevel({ ...d, map: d.map.map(r => r.replace(/I/g, 'o')) }));
+      if (plain) expect(Math.abs(plain.moves - PARS[i]), d.name).toBeGreaterThanOrEqual(2);
+      const L = parseLevel(d); let s: State = initialState(L); let slides = 0;
+      for (const m of solve(L)!.path) { const r = step(L, s, m.dir); if (r.slid) slides++; s = r.state; }
+      expect(slides, d.name).toBeGreaterThanOrEqual(1);
     }
   });
   it('Split levels cannot be finished without splitting', () => {

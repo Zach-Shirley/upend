@@ -47,6 +47,11 @@ export const CHAPTERS = [
     "name": "Apex",
     "blurb": "The summit",
     "start": 52
+  },
+  {
+    "name": "Frost",
+    "blurb": "A new trick: ice",
+    "start": 60
   }
 ];
 
@@ -111,6 +116,16 @@ const DATA: (LevelDef & { par: number })[] = [
   {"name":"Zigzag","map":["oF........","oSo.ooosoG","oooFooFF..","Fob..ob...","o........."],"switches":[{"at":[7,1],"group":0}],"bridges":[{"cells":[[2,3],[6,3]]}],"par":44},
   {"name":"Summit Gate","map":["P..ooo..","o..ooo..","o....o..","obooooo.","..b.ho..","....PSo.","...Goooo"],"switches":[{"at":[4,4],"group":0}],"bridges":[{"cells":[[1,3],[2,4]]}],"portals":[{"a":[4,5],"b":[0,0]}],"par":46},
   {"name":"Apex","map":[".oSob..ooo","ooooo.Gooo","ooo.b.oPo.","oo..oooo..","ooP..oo...",".....os..."],"switches":[{"at":[6,5],"group":0}],"bridges":[{"cells":[[4,0],[4,2]]}],"portals":[{"a":[7,2],"b":[2,4]}],"par":63},
+  {"name":"First Frost","map":["ooo......ooo","oSoIIIIIIoGo","ooo......ooo"],"tip":"Pale <b>ice</b> is slippery. When a roll leaves the block wholly on ice, it keeps rolling until it reaches solid ground.","par":3},
+  {"name":"Turnabout","map":["oooo......","oSooIIIIIG","oooo......"],"tip":"Slides keep the rhythm of the roll. Wrong way up at the end? Turn the block on solid floor <b>before</b> you slide.","par":10},
+  {"name":"Black Ice","map":[".o...oIS",".o...Io.","GIIIIIo.",".Io.....",".II....."],"par":12},
+  {"name":"Glide","map":["..o.....","..I.....","oII.....","IoIoIII.",".oIoIIIS","......G."],"par":14},
+  {"name":"Drift","map":["oI.....","IoG....","oooIIIo",".....II","....SIo"],"par":16},
+  {"name":"Cold Snap","map":["..o.o....",".IoIo....","oIIII....",".IoI.....","..IIIISoo",".....GoI."],"par":18},
+  {"name":"Frostbite","map":["......o...","....ooo.II","....IoI.oo",".IIooIIIII","ooI...S...","ooo...I...","......G..."],"par":20},
+  {"name":"Snowblind","map":[".oI.......",".Ioooo....",".ooo......","..oII.....","..oIG.....","IooIooIooS","oIIo......"],"par":22},
+  {"name":"Whiteout","map":["....IooI","..ooIII.","..ooIIIS","..I.....","Gooo....","..oIo...",".IoI...."],"par":24},
+  {"name":"Polar Night","map":["..oooG...IIo","...IoooIIIIo","....I...IoII","o...ooIooIoI","I...Io......","SoooIo......"],"par":32},
 ];
 
 export const LEVELS: LevelDef[] = DATA.map(({ par: _p, ...d }) => d);

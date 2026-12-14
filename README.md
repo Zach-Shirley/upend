@@ -2,7 +2,7 @@
 
 **Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, and works offline.
 
-Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 60 puzzles in nine chapters, and each chapter adds one new idea.
+Tip a sleek obsidian monolith end over end across floating platforms, then stand it upright in the glowing Well. There are 70 puzzles in ten chapters, and each chapter adds one new idea.
 
 **Play:** https://zach-shirley.github.io/upend/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
@@ -27,6 +27,7 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 | Warp | 38–44 | Warp portals: stand upright on one and you reappear upright on its twin, first alone and then with glass |
 | Relay | 45–52 | Portals and switches together: warp onto a switch, or past a bridge that is still closed |
 | Apex | 53–60 | The longest puzzles in the game: portals with glass and switches (par 30–63) |
+| Frost | 61–70 | A new trick: ice. A roll that leaves the block wholly on ice keeps rolling until it reaches solid ground (par 3–32) |
 
 Progress (cleared levels, and best moves from star runs) is saved in the browser. The next few levels stay open, so one hard level never blocks the rest, and after three hints the game offers to skip.
 

@@ -171,6 +171,12 @@ export const sfx = {
     tone(sfxBus, midi(96), t, 0.25, 0.03, 'sine', 0.001, 9000);
     tone(sfxBus, midi(103), t + 0.04, 0.2, 0.02, 'sine', 0.001, 9000);
   },
+  /** Ice: a light, airy glide for each extra roll, rising a little each time. */
+  slide(k: number) {
+    if (!ctx) return; const t = ctx.currentTime;
+    noise(sfxBus, t, 0.16, 0.07, 'bandpass', 2600 + k * 350, 2.5);
+    tone(sfxBus, midi(84 + Math.min(k, 6) * 2), t, 0.18, 0.025, 'sine', 0.01, 8000);
+  },
   split() {
     if (!ctx) return; const t = ctx.currentTime;
     const o = tone(sfxBus, 300, t, 0.5, 0.15, 'sawtooth', 0.005, 3000);

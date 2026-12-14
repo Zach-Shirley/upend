@@ -1,0 +1,7 @@
+// mode=ice par=12 score=7.0
+{"name":"gen","map":["..o...oIS","..o...Io.",".GIIIIIo.","..Io.....","..II....."],"par":12}
+//  ..o...oIS
+//  ..o...Io.
+//  .GIIIIIo.
+//  ..Io.....
+//  ..II.....

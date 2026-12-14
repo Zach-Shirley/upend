@@ -16,7 +16,8 @@ export const DELTA: Record<Dir, [number, number]> = { N: [0, -1], S: [0, 1], E: 
  *  '.' or ' ' void, 'o' floor, 'S' start (floor, block starts upright), 'G' goal well,
  *  'F' fragile glass (breaks under an upright block), 's' soft switch (any touch),
  *  'h' heavy switch (upright only), 'b' bridge cell (see bridges), 'T' split pad,
- *  'P' warp portal (paired; standing upright on one moves the block upright to its twin). */
+ *  'P' warp portal (paired; standing upright on one moves the block upright to its twin),
+ *  'I' ice (a roll that ends with the block wholly on ice carries on the same way, see slide()). */
 export interface SwitchDef { at: [number, number]; group: number; action?: 'toggle' | 'open' | 'close' }
 export interface SplitDef { at: [number, number]; a: [number, number]; b: [number, number] }
 export interface PortalDef { a: [number, number]; b: [number, number] }
@@ -31,7 +32,7 @@ export interface LevelDef {
   portals?: PortalDef[];
 }
 
-export type Tile = 'void' | 'floor' | 'goal' | 'fragile' | 'soft' | 'heavy' | 'bridge' | 'split' | 'portal';
+export type Tile = 'void' | 'floor' | 'goal' | 'fragile' | 'soft' | 'heavy' | 'bridge' | 'split' | 'portal' | 'ice';
 
 export interface Level {
   def: LevelDef;
@@ -64,12 +65,16 @@ export interface StepResult {
   warpFrom?: [number, number];
   /** true if the shards merged this step */
   merged?: boolean;
+  /** set if the block slid on ice: where it came to rest after each extra roll (the last is `state`) */
+  slid?: State[];
+  /** with `slid`: where the first roll put the block, before it started sliding */
+  first?: State;
   /** cells where the fall happened (for effects) */
   fallCells?: [number, number][];
 }
 
 const CH: Record<string, Tile> = {
-  '.': 'void', ' ': 'void', o: 'floor', S: 'floor', G: 'goal', F: 'fragile', s: 'soft', h: 'heavy', b: 'bridge', T: 'split', P: 'portal',
+  '.': 'void', ' ': 'void', o: 'floor', S: 'floor', G: 'goal', F: 'fragile', s: 'soft', h: 'heavy', b: 'bridge', T: 'split', P: 'portal', I: 'ice',
 };
 
 export function parseLevel(def: LevelDef): Level {
@@ -175,8 +180,31 @@ function applySwitch(mask: number, s: SwitchDef): number {
   return mask ^ bit;
 }
 
-/** One move. For split state, moves the active shard. */
+/** One move. For split state, moves the active shard. Ice: if the block (or a cube) ends the roll entirely on ice,
+ *  it rolls again the same way, and keeps going until it leaves the ice or the next roll isn't allowed. */
 export function step(L: Level, s: State, d: Dir): StepResult {
+  const r = step1(L, s, d);
+  const slid: State[] = [];
+  let cur = r;
+  // every roll moves the block onward in one direction, so a slide always ends
+  while (cur.outcome === 'ok' && !cur.split && !cur.warpFrom && !cur.merged && onIce(L, cur.state)) {
+    const n = step1(L, cur.state, d);
+    if (n.outcome !== 'ok' && n.outcome !== 'win') break;
+    slid.push(n.state);
+    r.pressed.push(...n.pressed);
+    cur = n;
+  }
+  if (!slid.length) return r;
+  return { ...cur, pressed: r.pressed, slid, first: r.state, split: cur.split, warpFrom: cur.warpFrom, merged: cur.merged };
+}
+
+/** Is the block (or the active cube) resting entirely on ice? */
+export function onIce(L: Level, s: State): boolean {
+  const cells = s.kind === 'block' ? blockCells(s.x, s.y, s.o) : [s.active === 0 ? s.a : s.b];
+  return cells.every(([x, y]) => tileAt(L, x, y) === 'ice');
+}
+
+function step1(L: Level, s: State, d: Dir): StepResult {
   const pressed: SwitchDef[] = [];
   if (s.kind === 'block') {
     const n = rollBlock(s.x, s.y, s.o, d);
