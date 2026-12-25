@@ -136,14 +136,14 @@ h2 { margin: 0; }
 .banner.show { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
 .hud-bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.act { width: 62px; height: 62px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.08); background: var(--glass); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: transform 0.1s; }
+.act { width: 62px; height: 62px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--glass); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; transition: transform 0.1s; }
 .act span { font-size: 21px; line-height: 1; }
 .act small { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
 .act:active { transform: scale(0.93); }
 .act.hot { border-color: var(--violet); box-shadow: 0 0 20px rgba(208, 107, 255, 0.4); }
 .act.glow { border-color: #ffcf5a; box-shadow: 0 0 20px rgba(255, 207, 90, 0.45); }
 .dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 4px; }
-.dpad button { border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); background: var(--glass); backdrop-filter: blur(8px); font-size: 16px; color: #ffd0da; transition: transform 0.08s, background 0.15s; }
+.dpad button { border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.24); background: var(--glass); backdrop-filter: blur(8px); font-size: 16px; color: #ffd0da; transition: transform 0.08s, background 0.15s; }
 .dpad button:active, .dpad button.hint { background: rgba(255, 45, 85, 0.35); transform: scale(0.94); }
 .dpad button.hint { box-shadow: 0 0 22px rgba(255, 207, 90, 0.6); border-color: #ffcf5a; }
 .dpad [data-k='up'] { grid-area: 1 / 2; } .dpad [data-k='left'] { grid-area: 2 / 1; }
@@ -197,6 +197,6 @@ h2 { margin: 0; }
   .btn { padding: 10px 16px; }
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
-  .dpad { opacity: 0.55; }
+  .dpad { opacity: 0.9; }
   .dpad:hover { opacity: 1; }
 }

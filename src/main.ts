@@ -144,7 +144,7 @@ function startLevel(i: number, stars = false) {
   updateHud();
   const tip = LEVELS[i].tip;
   if (starRun) banner(`★ Star run: reach the Well in ${PARS[i]} moves for ★★★.${progress.best[i] ? ` Your best: ${progress.best[i]}.` : ''}`, 4500);
-  else if (tip) banner(tip, 6500); else banner('', 0);
+  else if (tip) levelTip(tip); else banner('', 0);
   localStorage.setItem('upend.last', String(i));
 }
 
@@ -162,9 +162,22 @@ function updateHud() {
 }
 
 let bannerTimer = 0;
+// A level's own tip stays until it has been up 6.5 s and the player has made 3 moves, so slow readers don't lose it.
+let tipUntil = 0;
+function levelTip(text: string) {
+  banner(text);
+  clearTimeout(bannerTimer);
+  tipUntil = performance.now() + 6500;
+}
+function tipMoved() {
+  if (!tipUntil || moves < 3) return;
+  bannerTimer = window.setTimeout(() => banner('', 0), Math.max(0, tipUntil - performance.now()));
+  tipUntil = 0;
+}
 function banner(text: string, ms = 2600) {
   const b = $('banner');
   clearTimeout(bannerTimer);
+  tipUntil = 0;
   if (!text) { b.classList.remove('show'); return; }
   b.innerHTML = text;
   b.classList.add('show');
@@ -209,6 +222,7 @@ function move(d: Dir) {
   moves++;
   history.push(prev);
   updateHud();
+  tipMoved();
   const isShard = prev.kind === 'split';
   // On ice the block rolls on by itself: play each extra roll, a little quicker, before the usual landing.
   const rests = r.slid ? [r.first!, ...r.slid] : [r.state];
@@ -237,6 +251,7 @@ function move(d: Dir) {
     }
     if (r.outcome === 'win') {
       state = r.state;
+      if (tipUntil) banner('', 0);
       sfx.win();
       view.animateWin(r.state, () => finish());
       return;
