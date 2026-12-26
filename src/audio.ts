@@ -1,8 +1,10 @@
 // All Roll the Block audio is synthesised here with Web Audio: an original slow, dark ambient loop and every sound effect.
+import { readStore, writeStore } from './store';
+
 let ctx: AudioContext | null = null;
 let master: GainNode, musicBus: GainNode, sfxBus: GainNode, verb: ConvolverNode;
-let musicOn = localStorage.getItem('upend.music') !== '0';
-let sfxOn = localStorage.getItem('upend.sfx') !== '0';
+let musicOn = readStore('upend.music') !== '0';
+let sfxOn = readStore('upend.sfx') !== '0';
 let musicTimer = 0;
 
 export function getPrefs() { return { musicOn, sfxOn }; }
@@ -36,11 +38,11 @@ export function unlock() {
 export function pauseAudio(hidden: boolean) { if (ctx) void (hidden ? ctx.suspend() : ctx.resume()); }
 
 export function setMusic(on: boolean) {
-  musicOn = on; localStorage.setItem('upend.music', on ? '1' : '0');
+  musicOn = on; writeStore('upend.music', on ? '1' : '0');
   if (ctx) musicBus.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.2);
 }
 export function setSfx(on: boolean) {
-  sfxOn = on; localStorage.setItem('upend.sfx', on ? '1' : '0');
+  sfxOn = on; writeStore('upend.sfx', on ? '1' : '0');
   if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.05);
 }
 

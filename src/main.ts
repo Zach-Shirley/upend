@@ -3,6 +3,7 @@ import { parseLevel, initialState, step, swapShard, solve, stars, blockCells, ty
 import { LEVELS, CHAPTERS, PARS } from './levels';
 import { DAILY } from './daily';
 import { View } from './render';
+import { readStore, writeStore } from './store';
 import { getPrefs, setMusic, setSfx, sfx, unlock, pauseAudio } from './audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,14 +14,14 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 type Progress = { best: Record<number, number>; cleared: Record<number, boolean> };
 function loadProgress(): Progress {
   try {
-    const p = JSON.parse(localStorage.getItem('upend.progress') || '{}');
+    const p = JSON.parse(readStore('upend.progress') || '{}');
     const best = p.best || {}, cleared = p.cleared || {};
     for (const k of Object.keys(best)) cleared[+k] = true;
     return { best, cleared };
   } catch { return { best: {}, cleared: {} }; }
 }
 let progress = loadProgress();
-const saveProgress = () => localStorage.setItem('upend.progress', JSON.stringify(progress));
+const saveProgress = () => writeStore('upend.progress', JSON.stringify(progress));
 const starsFor = (i: number) => (progress.best[i] ? stars(progress.best[i], PARS[i]) : 0);
 const totalStars = () => LEVELS.reduce((a, _, i) => a + starsFor(i), 0);
 const unlockedUpTo = () => { let i = 0; while (i < LEVELS.length && progress.cleared[i]) i++; return Math.min(i, LEVELS.length - 1); };
@@ -39,13 +40,13 @@ const dailyDef = (day: number) => DAILY[(((day - 1) % DAILY.length) + DAILY.leng
 type DailySave = { best: Record<number, number>; hintFree: Record<number, boolean>; solved: Record<number, boolean> };
 function loadDaily(): DailySave {
   try {
-    const d = JSON.parse(localStorage.getItem('upend.daily') || '{}');
+    const d = JSON.parse(readStore('upend.daily') || '{}');
     const solved = d.solved || {}; for (const k of Object.keys(d.best || {})) solved[+k] = true;
     return { best: d.best || {}, hintFree: d.hintFree || {}, solved };
   } catch { return { best: {}, hintFree: {}, solved: {} }; }
 }
 let daily = loadDaily();
-const saveDaily = () => localStorage.setItem('upend.daily', JSON.stringify(daily));
+const saveDaily = () => writeStore('upend.daily', JSON.stringify(daily));
 /** Days in a row solved, ending today (or yesterday, if today isn't solved yet). */
 function streak() { let d = todayNum(); if (!daily.solved[d]) d--; let n = 0; while (daily.solved[d]) { n++; d--; } return n; }
 
@@ -145,7 +146,7 @@ function startLevel(i: number, stars = false) {
   const tip = LEVELS[i].tip;
   if (starRun) banner(`★ Star run: reach the Well in ${PARS[i]} moves for ★★★.${progress.best[i] ? ` Your best: ${progress.best[i]}.` : ''}`, 4500);
   else if (tip) levelTip(tip); else banner('', 0);
-  localStorage.setItem('upend.last', String(i));
+  writeStore('upend.last', String(i));
 }
 
 function updateHud() {
@@ -223,6 +224,8 @@ function move(d: Dir) {
   history.push(prev);
   updateHud();
   tipMoved();
+  // Save a win now, so leaving or restarting while it animates can't lose it or file it under another level.
+  if (r.outcome === 'win') finish();
   const isShard = prev.kind === 'split';
   // On ice the block rolls on by itself: play each extra roll, a little quicker, before the usual landing.
   const rests = r.slid ? [r.first!, ...r.slid] : [r.state];
@@ -235,7 +238,7 @@ function move(d: Dir) {
     });
   };
   // the first slide ever gets a word of explanation (the chapter's first tip may have scrolled away)
-  if (r.slid && !localStorage.getItem('upend.seenIce')) { localStorage.setItem('upend.seenIce', '1'); banner('Whee! On <b>ice</b> the block keeps rolling until it reaches solid ground.', 4000); }
+  if (r.slid && !readStore('upend.seenIce')) { writeStore('upend.seenIce', '1'); banner('Whee! On <b>ice</b> the block keeps rolling until it reaches solid ground.', 4000); }
   rollFrom(0, prev, () => {
     if (r.outcome === 'ok' && !r.split && !r.warpFrom) {
       const ns = r.state;
@@ -253,7 +256,7 @@ function move(d: Dir) {
       state = r.state;
       if (tipUntil) banner('', 0);
       sfx.win();
-      view.animateWin(r.state, () => finish());
+      view.animateWin(r.state, () => { playing = false; busy = false; showWin(r.state); });
       return;
     }
     state = r.state;
@@ -268,7 +271,7 @@ function move(d: Dir) {
       view.setState(state);
       view.animateSplit(state, () => { busy = false; flush(); });
       sfx.split();
-      if (!localStorage.getItem('upend.seenSplit')) { banner('Split! Press <b>Space</b> or <b>⇄ Swap</b> to switch cubes. Push them side by side to rejoin.', 6000); localStorage.setItem('upend.seenSplit', '1'); }
+      if (!readStore('upend.seenSplit')) { banner('Split! Press <b>Space</b> or <b>⇄ Swap</b> to switch cubes. Push them side by side to rejoin.', 6000); writeStore('upend.seenSplit', '1'); }
       updateHud();
       return;
     }
@@ -357,8 +360,8 @@ function hint() {
   banner(`Hint: roll <b>${glyph}</b>${starRun ? ` (${sol.moves} to go)` : ''}`);
 }
 
-/** Show the win card, unless the player already left for the level list. */
-function showWin() { setTimeout(() => { if (!$('hud').hidden) showOnly('win'); }, 250); }
+/** Show the win card, unless the player already left for the level list or started another level. */
+function showWin(won: State) { setTimeout(() => { if (state === won && !$('hud').hidden) showOnly('win'); }, 250); }
 
 function finishDaily(day: number) {
   daily.solved[day] = true;
@@ -382,7 +385,6 @@ function finishDaily(day: number) {
   saveDaily();
   $('win-next').textContent = 'Share result';
   $('win-levels').textContent = 'Menu';
-  showWin();
 }
 
 function shareText() {
@@ -405,9 +407,8 @@ async function share() {
   }
 }
 
+/** Save the win and fill in the win card; the card itself shows after the animation. */
 function finish() {
-  playing = false;
-  busy = false;
   if (dailyDay !== null) { finishDaily(dailyDay); return; }
   $('win-levels').textContent = 'Levels';
   progress.cleared[levelIndex] = true;
@@ -435,7 +436,6 @@ function finish() {
   saveProgress();
   const last = levelIndex === LEVELS.length - 1;
   $('win-next').textContent = last ? (clearedCount() === LEVELS.length ? 'All levels done ✓' : 'Back to levels') : 'Next level →';
-  showWin();
 }
 
 // ---------- screens ----------
