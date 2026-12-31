@@ -166,7 +166,8 @@ function startLevel(i: number, stars = false) {
   $('hud-name').textContent = LEVELS[i].name;
   $('hud-par').textContent = String(PARS[i]);
   updateHud();
-  const tip = LEVELS[i].tip;
+  // A phone has no arrow keys, so its first tip only names what is there.
+  const tip = i === 0 && matchMedia('(pointer: coarse)').matches ? '<b>Swipe</b>, or use the arrows below, to roll. Stand the block upright on the glowing <b>Well</b>.' : LEVELS[i].tip;
   if (starRun) banner(`★ Star run: reach the Well in ${PARS[i]} moves for ★★★.${progress.best[i] ? ` Your best: ${progress.best[i]}.` : ''}`, 4500);
   else if (gemAt && !gemCount() && i < 8) levelTip(`${tip ? tip + '<br>' : ''}Roll over the <b class="c-gem">gem</b> on the way. Gems open new blocks!`);
   else if (tip) levelTip(tip); else banner('', 0);
