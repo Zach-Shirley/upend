@@ -129,6 +129,10 @@ export const sfx = {
     tone(sfxBus, 160, t, 0.12, 0.22, 'sine', 0.003, 900);
     noise(sfxBus, t, 0.05, 0.06, 'bandpass', 2000);
   },
+  gem() {
+    if (!ctx) return; const t = ctx.currentTime;
+    [81, 86, 90].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.055, 0.35, 0.13, 'triangle'));
+  },
   click(group: number) {
     if (!ctx) return; const t = ctx.currentTime;
     const base = [76, 79, 83][group % 3];

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { parseLevel, solve, step, initialState, swapShard, rollBlock, stars, type LevelDef, type State } from '../src/engine';
+import { withTiles, parseLevel, solve, step, initialState, swapShard, rollBlock, stars, type LevelDef, type State } from '../src/engine';
 import { LEVELS, PARS, CHAPTERS } from '../src/levels';
 import { DAILY } from '../src/daily';
+import { GEMS } from '../src/gems';
 
 describe('engine rules', () => {
   it('rolls the block end over end', () => {
@@ -206,7 +207,8 @@ describe('daily puzzle pool', () => {
 describe('camera framing', () => {
   it('fits every level and daily puzzle on a phone and a desktop screen', async () => {
     const { fitCamera } = await import('../src/framing');
-    for (const def of [...LEVELS, ...DAILY]) {
+    const played = LEVELS.map((l, i) => withTiles(l, GEMS[i]?.add ?? []));
+    for (const def of [...played, ...DAILY]) {
       const L = parseLevel(def);
       let a = 1e9, b = -1, c = 1e9, d = -1; const cells: [number, number][] = [];
       for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.tiles[y * L.w + x] !== 'void') { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); cells.push([x, y]); }

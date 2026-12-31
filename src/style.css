@@ -152,6 +152,24 @@ h2 { margin: 0; }
 /* Slow devices: blurring the moving scene behind every button costs more than it shows. */
 [data-quality] :is(.overlay, .round, .title-pill, .stat-pill, .banner, .act, .dpad button) { backdrop-filter: none; }
 
+/* gems and block looks */
+.gem { display: inline-block; width: 0.95em; height: 1.15em; vertical-align: -0.16em; background: linear-gradient(135deg, #fff6b8 0 32%, #ffd52e 32% 66%, #e79a00 66%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gem.off { background: rgba(255, 255, 255, 0.26); }
+.c-gem { color: #ffdc4a; }
+.gem-pill { flex: none; width: 46px; height: 46px; border-radius: 18px; background: var(--glass); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.07); display: grid; place-items: center; font-size: 20px; }
+.gem-pill .gem { filter: grayscale(1) brightness(0.6); opacity: 0.6; transition: transform 0.3s; }
+.gem-pill.on { border-color: rgba(255, 220, 74, 0.6); } .gem-pill.on .gem { filter: none; opacity: 1; transform: scale(1.2); }
+.win-gem { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 16px; background: rgba(255, 220, 74, 0.08); border: 1px solid rgba(255, 220, 74, 0.25); border-radius: 16px; padding: 10px 14px; }
+.win-gem .gem { font-size: 24px; flex: none; }
+.lvl .gem { font-size: 11px; }
+.skin { display: block; flex: none; width: 22px; height: 44px; border-radius: 7px; background: linear-gradient(110deg, rgba(255, 255, 255, 0.35), transparent 45%, rgba(0, 0, 0, 0.35)), linear-gradient(transparent 22%, var(--seam) 22% 28%, transparent 28% 47%, var(--seam) 47% 53%, transparent 53% 72%, var(--seam) 72% 78%, transparent 78%), var(--body); box-shadow: 0 0 14px color-mix(in srgb, var(--seam) 45%, transparent); }
+.skin.rainbow { --seam: #ffd52e; box-shadow: 0 0 0 2px #ff5a7a, 0 0 0 4px #ffd52e, 0 0 0 6px #45e08a, 0 0 0 8px #4ab8ff; margin: 8px; }
+.skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.skin-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; padding: 14px 6px 10px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(255, 255, 255, 0.04); font-size: 14px; }
+.skin-card small { color: var(--muted); font-size: 12.5px; }
+.skin-card.on { border-color: #7dffb0; } .skin-card.on small { color: #7dffb0; }
+.skin-card.locked .skin { opacity: 0.4; } .skin-card.locked { cursor: not-allowed; }
+
 /* win */
 #mute { margin-left: auto; }
 #win .panel { animation: winIn 0.55s cubic-bezier(.2, .9, .3, 1.15) both; }
@@ -195,6 +213,11 @@ h2 { margin: 0; }
   .panel { padding: 16px; gap: 8px; }
   .logo { font-size: 44px; } .logo-mark { display: none; }
   .btn { padding: 10px 16px; }
+}
+/* sideways phones: tips share the top bar, so they never sit on the stage */
+@media (max-height: 500px) and (min-width: 700px) {
+  .title-pill { flex-basis: 200px; }
+  .banner { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 432px; right: 68px; margin: 0; max-width: none; padding: 6px 12px; font-size: 13px; line-height: 1.3; }
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
   .dpad { opacity: 0.9; }

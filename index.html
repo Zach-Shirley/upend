@@ -19,6 +19,7 @@
       <div class="hud-top">
         <button class="round" id="to-levels" type="button" aria-label="Levels">☰</button>
         <div class="title-pill"><small id="hud-chapter">Ignition</small><b id="hud-name">Level 1</b></div>
+        <button class="gem-pill" id="gem-pill" type="button" title="Show the way to the gem" hidden><i class="gem"></i></button>
         <div class="stat-pill" id="stat" hidden><small>★ Moves</small><b id="hud-moves">0</b><small class="par">par <span id="hud-par">0</span></small><small class="live-stars" id="hud-stars" aria-label="Stars you are on track for"></small></div>
         <button class="round" id="mute" type="button" aria-label="Mute">🔊</button>
       </div>
@@ -46,7 +47,10 @@
         <p class="tag">Tip the block. Stand it in the Well.</p>
         <button class="btn primary" id="play" type="button">Play</button>
         <button class="btn daily" id="daily-btn" type="button">Daily puzzle</button>
-        <button class="btn" id="levels-btn" type="button">Levels <span id="stars-total" class="muted"></span></button>
+        <div class="row">
+          <button class="btn" id="levels-btn" type="button">Levels <span id="stars-total" class="muted"></span></button>
+          <button class="btn" id="blocks-btn" type="button">Blocks <span id="gems-total" class="muted"></span></button>
+        </div>
         <button class="btn" id="how-btn" type="button">How to play</button>
         <div class="toggles">
           <button class="chip" id="music-btn" type="button" aria-pressed="true">♪ Music</button>
@@ -62,6 +66,14 @@
       </div>
     </section>
 
+    <section class="overlay" id="blocks" hidden>
+      <div class="panel wide">
+        <div class="panel-head"><button class="btn ghost small" id="blocks-back" type="button">← Back</button><h2>Blocks</h2><span class="muted" id="blocks-gems"></span></div>
+        <p class="tag" id="blocks-text"></p>
+        <div class="skins" id="skins"></div>
+      </div>
+    </section>
+
     <section class="overlay" id="how" hidden>
       <div class="panel">
         <div class="panel-head"><button class="btn ghost small" id="how-back" type="button">← Back</button><h2>How to play</h2></div>
@@ -71,6 +83,7 @@
           <li>You can't fall off or lose. If a roll isn't allowed, the block just wobbles.</li>
           <li>Stuck? <b>✦ Hint</b> shows the next roll, and <b>↶ Undo</b> takes one back.</li>
           <li>New pieces (<b class="c-glass">glass</b>, <b class="c-amber">switches</b>, <b class="c-violet">split pads</b>, <b class="c-warp">portals</b>, <b class="c-ice">ice</b>) get explained when you meet them.</li>
+          <li>Pick up the <b class="c-gem">gem</b> on your way, then reach the Well to keep it. Gems open <b>new blocks</b>.</li>
           <li>Want a challenge? After clearing a level, try a <b>★ star run</b>: the fewest rolls wins ★★★.</li>
         </ul>
         <button class="btn primary" id="how-close" type="button">Got it</button>
@@ -81,6 +94,7 @@
       <div class="panel">
         <p class="kicker" id="win-kicker">Level 1 cleared</p>
         <div class="win-stars" id="win-stars"></div>
+        <div class="win-gem" id="win-gem" hidden></div>
         <p class="tag" id="win-text"></p>
         <button class="btn primary" id="win-next" type="button">Next level →</button>
         <div class="row">

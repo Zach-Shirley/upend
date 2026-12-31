@@ -130,6 +130,13 @@ export function parseLevel(def: LevelDef): Level {
   return { def, w, h, tiles, start, goal, bridgeAt, switchAt, splitAt, portalTo, initMask };
 }
 
+/** The level with more floor tiles in empty cells (the map may grow right and down, never left or up). */
+export function withTiles(def: LevelDef, add: [number, number][]): LevelDef {
+  const map = [...def.map];
+  for (const [x, y] of add) { while (map.length <= y) map.push(''); const r = map[y].padEnd(x + 1, '.'); map[y] = r.slice(0, x) + 'o' + r.slice(x + 1); }
+  return { ...def, map };
+}
+
 export function initialState(L: Level): State {
   return { kind: 'block', x: L.start[0], y: L.start[1], o: 'U', mask: L.initMask };
 }
@@ -268,6 +275,11 @@ export function swapShard(s: State): State {
   return { ...s, active: s.active === 0 ? 1 : 0 };
 }
 
+/** Does resting here touch this cell? */
+export function touches(s: State, cell: [number, number]): boolean {
+  return (s.kind === 'block' ? blockCells(s.x, s.y, s.o) : [s.a, s.b]).some(([x, y]) => x === cell[0] && y === cell[1]);
+}
+
 /** Key used by the solver. Active shard is not part of the key: swapping is free. */
 export function stateKey(s: State): string {
   if (s.kind === 'block') return `B${s.x},${s.y},${s.o},${s.mask}`;
@@ -278,8 +290,8 @@ export function stateKey(s: State): string {
 
 export interface Solution { moves: number; path: { shard?: 0 | 1; dir: Dir }[] }
 
-/** Breadth-first search for the shortest win. Swapping shards costs nothing. Returns null if unsolvable. */
-export function solve(L: Level, limit = 2_000_000, from?: State): Solution | null {
+/** Breadth-first search for the shortest win, or with `touch` for the shortest way to that cell. Swapping shards costs nothing. Returns null if unsolvable. */
+export function solve(L: Level, limit = 2_000_000, from?: State, touch?: [number, number]): Solution | null {
   const start = from ?? initialState(L);
   type Node = { s: State; prev: number; move: { shard?: 0 | 1; dir: Dir } | null };
   const nodes: Node[] = [{ s: start, prev: -1, move: null }];
@@ -291,7 +303,7 @@ export function solve(L: Level, limit = 2_000_000, from?: State): Solution | nul
       const base = sh === undefined ? cur : { ...(cur as Extract<State, { kind: 'split' }>), active: sh };
       for (const d of DIRS) {
         const r = step(L, base, d);
-        if (r.outcome === 'win') {
+        if (touch ? r.outcome === 'ok' && [...(r.slid ? [r.first!, ...r.slid] : [r.state])].some(q => touches(q, touch)) : r.outcome === 'win') {
           const path: { shard?: 0 | 1; dir: Dir }[] = [{ shard: sh, dir: d }];
           for (let j = i; nodes[j].move; j = nodes[j].prev) path.push(nodes[j].move!);
           path.reverse();

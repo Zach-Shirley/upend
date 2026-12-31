@@ -7,6 +7,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { fitCamera } from './framing';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { SKINS, type Skin } from './skins';
 import { type Level, type State, type Dir, type Orient, blockCells, solid } from './engine';
 
 export const GROUP_COLORS = [0xffb03a, 0x9b6bff, 0x34e0c4];
@@ -68,6 +69,9 @@ export class View {
   marker: THREE.Mesh;
   goalGroup = new THREE.Group();
   goalLight = new THREE.PointLight(ACCENT, 6, 3.2, 2);
+  gem = new THREE.Group();
+  private gemUp = false;
+  skin: Skin = SKINS[0];
   embers: THREE.Points;
   glow: THREE.Mesh;
   anims: Anim[] = [];
@@ -229,6 +233,15 @@ export class View {
     this.goalLight.position.y = 0.8;
     this.scene.add(this.goalGroup);
 
+    // the gem: a small cut stone turning above its tile
+    const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.27).scale(1, 1.25, 1), new THREE.MeshPhysicalMaterial({ color: 0xffe14a, emissive: 0xffb400, emissiveIntensity: 0.55, metalness: 0.2, roughness: 0.08, clearcoat: 1, flatShading: true, transparent: true }));
+    stone.name = 'stone';
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.36, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.55, depthWrite: false }));
+    halo.position.y = 0.02;
+    this.gem.add(stone, halo);
+    this.gem.visible = false;
+    this.scene.add(this.gem);
+
     this.composer = new EffectComposer(this.renderer);
     // the canvas's own smoothing doesn't reach the glow passes, so smooth its buffers (it swaps the two every frame)
     for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) t.samples = 4;
@@ -250,6 +263,29 @@ export class View {
     };
     if (height === 2) { ring(0); ring(-0.62); ring(0.62); }
     else ring(0);
+  }
+
+  setSkin(s: Skin) {
+    this.skin = s;
+    const m = this.mats.block as THREE.MeshPhysicalMaterial;
+    m.color.setHex(s.body); m.metalness = s.metal; m.roughness = s.rough;
+  }
+
+  /** Put this level's gem on its tile, or none. One you already own is see-through. */
+  setGem(cell: [number, number] | null, owned: boolean) {
+    this.gemUp = !!cell;
+    this.gem.visible = !!cell;
+    this.gem.scale.setScalar(1);
+    if (!cell) return;
+    this.gem.position.copy(this.cellPos(cell[0], cell[1]));
+    for (const o of this.gem.children) ((o as THREE.Mesh).material as THREE.Material).opacity = owned ? 0.3 : o.name ? 1 : 0.55;
+  }
+  /** Undo puts the gem back. */
+  showGem(up: boolean) { this.gemUp = up; this.gem.visible = up; this.gem.scale.setScalar(1); }
+  takeGem() {
+    this.gemUp = false;
+    this.flash = 1.2;
+    this.anims.push({ t: 0, dur: 0.4, tick: k => { if (this.gemUp) return; this.gem.position.y = easeOut(k) * 2.4; this.gem.scale.setScalar(Math.max(0.01, 1 - k * k)); }, done: () => { this.gem.position.y = 0; this.gem.visible = this.gemUp; } });
   }
 
   resize(w: number, h: number) {
@@ -684,6 +720,9 @@ export class View {
     document.documentElement.dataset.quality = String(this.quality);
   }
 
+  private hue = new THREE.Color();
+  private seamHex() { return this.skin.rainbow ? this.hue.setHSL((this.time * 0.12) % 1, 1, 0.6).getHex() : this.skin.seam; }
+
   update(dt: number) {
     this.time += dt;
     this.adapt(dt);
@@ -719,14 +758,15 @@ export class View {
       const p = new THREE.Vector3().setFromMatrixPosition(m.matrix);
       this.marker.position.set(p.x, 1.25 + Math.sin(this.time * 4) * 0.06, p.z);
       this.marker.rotation.y = this.time;
-      this.shards.forEach((sh, i) => ((sh.userData.seam as THREE.MeshBasicMaterial).color.setHex(i === s.active ? 0xff5a7a : 0x6a1022)));
+      this.shards.forEach((sh, i) => ((sh.userData.seam as THREE.MeshBasicMaterial).color.setHex(this.seamHex()).multiplyScalar(i === s.active ? 1.15 : 0.3)));
     } else {
-      (this.block.userData.seam as THREE.MeshBasicMaterial).color.setHex(ACCENT);
+      (this.block.userData.seam as THREE.MeshBasicMaterial).color.setHex(this.seamHex());
     }
     // seams pulse
     const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.2) + this.flash;
     this.flash *= Math.pow(0.02, dt);
     (this.block.userData.seam as THREE.MeshBasicMaterial).color.multiplyScalar(pulse);
+    if (this.gem.visible) { const st = this.gem.children[0]; st.position.y = 0.62 + Math.sin(this.time * 2.4) * 0.07; st.rotation.y = this.time * 1.6; }
     // portal halos spin
     for (const [, g] of this.tiles) if (g.userData.portal) { const h = g.getObjectByName('halo'); if (h) { h.rotation.y = this.time * 1.5; h.scale.setScalar(1 + Math.sin(this.time * 3) * 0.06); } }
     // goal beam

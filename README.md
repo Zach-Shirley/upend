@@ -16,6 +16,8 @@ Tip a sleek obsidian monolith end over end across floating platforms, then stand
 - **★ Star run (optional).** After clearing a level, the win card offers a star run: the move counter turns on, and matching par (the solver's shortest solution) earns ★★★, within 1.5× par + 2 earns ★★. The level list shows ✓ for cleared levels and stars for star runs.
 - **✦ Hint** runs the solver from where you are and lights up the next best move. **Z** undoes, **R** restarts, **Space** swaps cubes, **Esc** opens Levels.
 
+**Gems.** Every level but the first has one gem, placed by the solver off the shortest way home. Roll over it, then reach the Well to keep it. Gems open new block looks (Sunshine at 2, Rainbow at all 69), chosen under Blocks in the menu. They are optional, and they don't change par, stars or what is unlocked. Tap the gem beside the level name to be shown the way to it. `npm run gems` rebuilds the spots (`src/gems.ts`); 19 levels got one spare tile to put the gem on, with the par proven unchanged.
+
 | Chapter | Levels | New idea |
 |---|---|---|
 | Ignition | 1–8 | Rolling, turning, lining up |

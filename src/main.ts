@@ -1,5 +1,7 @@
 import './style.css';
-import { parseLevel, initialState, step, swapShard, solve, stars, blockCells, type Dir, type Level, type State } from './engine';
+import { GEMS } from './gems';
+import { SKINS, nextSkin, openedBy } from './skins';
+import { withTiles, touches, parseLevel, initialState, step, swapShard, solve, stars, blockCells, type Dir, type Level, type State } from './engine';
 import { LEVELS, CHAPTERS, PARS } from './levels';
 import { DAILY } from './daily';
 import { View } from './render';
@@ -11,17 +13,22 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 // ---------- progress ----------
 // `cleared`: finished at all (the normal way to play). `best`: fewest moves in a ★ star run.
 // Saves from before star runs existed only had `best`; those levels count as cleared too.
-type Progress = { best: Record<number, number>; cleared: Record<number, boolean> };
+// `gems`: levels whose gem you carried into the Well.
+type Progress = { best: Record<number, number>; cleared: Record<number, boolean>; gems: Record<number, boolean> };
 function loadProgress(): Progress {
   try {
     const p = JSON.parse(readStore('upend.progress') || '{}');
     const best = p.best || {}, cleared = p.cleared || {};
     for (const k of Object.keys(best)) cleared[+k] = true;
-    return { best, cleared };
-  } catch { return { best: {}, cleared: {} }; }
+    return { best, cleared, gems: p.gems || {} };
+  } catch { return { best: {}, cleared: {}, gems: {} }; }
 }
 let progress = loadProgress();
 const saveProgress = () => writeStore('upend.progress', JSON.stringify(progress));
+const gemCount = () => LEVELS.reduce((n, _, i) => n + (GEMS[i] && progress.gems[i] ? 1 : 0), 0);
+const GEM_TOTAL = GEMS.filter(g => g).length;
+/** The level as played: its map, plus the spare tile some gems stand on. */
+const levelDef = (i: number) => (GEMS[i]?.add ? withTiles(LEVELS[i], GEMS[i]!.add!) : LEVELS[i]);
 const starsFor = (i: number) => (progress.best[i] ? stars(progress.best[i], PARS[i]) : 0);
 const totalStars = () => LEVELS.reduce((a, _, i) => a + starsFor(i), 0);
 const unlockedUpTo = () => { let i = 0; while (i < LEVELS.length && progress.cleared[i]) i++; return Math.min(i, LEVELS.length - 1); };
@@ -63,11 +70,21 @@ function resize() { view.resize(window.innerWidth, window.innerHeight); }
 window.addEventListener('resize', resize);
 resize();
 
+// ---------- block looks ----------
+let skin = Math.max(0, SKINS.findIndex(s => s.name === readStore('upend.block')));
+if (SKINS[skin].need > gemCount()) skin = 0;
+view.setSkin(SKINS[skin]);
+function useSkin(i: number) { skin = i; view.setSkin(SKINS[i]); writeStore('upend.block', SKINS[i].name); }
+
 // ---------- game state ----------
 let levelIndex = 0;
 let L: Level = parseLevel(LEVELS[0]);
 let state: State = initialState(L);
 let history: State[] = [];
+/** This level's gem, whether the block is carrying it, and what it was carrying before each move (for Undo). */
+let gemAt: [number, number] | null = null;
+let gemHeld = false;
+let heldBefore: boolean[] = [];
 let moves = 0;
 let playing = false;
 let busy = false;
@@ -119,6 +136,9 @@ function begin(def: (typeof LEVELS)[number]) {
   L = parseLevel(def);
   state = initialState(L);
   history = [];
+  heldBefore = [];
+  gemHeld = false;
+  gemAt = null;
   moves = 0;
   hintsUsed = 0;
   glassTold = wellTold = skipOffered = false;
@@ -126,6 +146,7 @@ function begin(def: (typeof LEVELS)[number]) {
   busy = false;
   queue = [];
   view.load(L, state);
+  view.setGem(null, false);
   playing = true;
   showOnly(null);
   $('hud').hidden = false;
@@ -137,7 +158,9 @@ function startLevel(i: number, stars = false) {
   dailyDay = null;
   starRun = stars;
   par = PARS[i];
-  begin(LEVELS[i]);
+  begin(levelDef(i));
+  gemAt = GEMS[i]?.at ?? null;
+  view.setGem(gemAt, !!progress.gems[i]);
   const ch = CHAPTERS[chapterOf(i)];
   $('hud-chapter').textContent = `${ch.name} · ${i + 1}/${LEVELS.length}`;
   $('hud-name').textContent = LEVELS[i].name;
@@ -145,6 +168,7 @@ function startLevel(i: number, stars = false) {
   updateHud();
   const tip = LEVELS[i].tip;
   if (starRun) banner(`★ Star run: reach the Well in ${PARS[i]} moves for ★★★.${progress.best[i] ? ` Your best: ${progress.best[i]}.` : ''}`, 4500);
+  else if (gemAt && !gemCount() && i < 8) levelTip(`${tip ? tip + '<br>' : ''}Roll over the <b class="c-gem">gem</b> on the way. Gems open new blocks!`);
   else if (tip) levelTip(tip); else banner('', 0);
   writeStore('upend.last', String(i));
 }
@@ -158,6 +182,10 @@ function updateHud() {
   $('hud-stars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= st ? 'on' : ''}">★</span>`).join('');
   $('hud-stars').title = st === 3 ? `Finish in ${par} moves or fewer for 3 stars` : st === 2 ? `Finish in ${Math.ceil(par * 1.5) + 2} or fewer for 2 stars` : 'Any finish earns 1 star';
   $('swap').hidden = state.kind !== 'split';
+  const gp = $('gem-pill');
+  gp.hidden = !gemAt;
+  gp.classList.toggle('on', gemHeld);
+  gp.setAttribute('aria-label', gemHeld ? 'You have the gem' : 'Show the way to the gem');
   ($('undo') as HTMLButtonElement).disabled = history.length === 0;
   $('undo').style.opacity = history.length ? '1' : '0.45';
 }
@@ -222,18 +250,23 @@ function move(d: Dir) {
   busy = true;
   moves++;
   history.push(prev);
+  heldBefore.push(gemHeld);
+  const rests = r.slid ? [r.first!, ...r.slid] : [r.state];
+  // which of the rests on this move picks the gem up, if any
+  const pickAt = gemAt && !gemHeld ? rests.findIndex(q => touches(q, gemAt!)) : -1;
+  if (pickAt >= 0) gemHeld = true;
   updateHud();
   tipMoved();
   // Save a win now, so leaving or restarting while it animates can't lose it or file it under another level.
   if (r.outcome === 'win') finish();
   const isShard = prev.kind === 'split';
   // On ice the block rolls on by itself: play each extra roll, a little quicker, before the usual landing.
-  const rests = r.slid ? [r.first!, ...r.slid] : [r.state];
   const rollFrom = (k: number, from: State, done: () => void) => {
     if (k === rests.length) { done(); return; }
     if (k > 0) sfx.slide(k);
     view.animateRoll(from, d, rests[k], k === 0 ? (isShard ? 0.13 : 0.17) : 0.12, () => {
       if (k === 0) { if (isShard) sfx.shard(); else sfx.roll(rests[0].kind === 'block' && rests[0].o === 'U'); }
+      if (k === pickAt) { view.takeGem(); sfx.gem(); if (!progress.gems[levelIndex] && !gemCount()) banner('Got the <b class="c-gem">gem</b>! Now reach the Well to keep it.', 3600); }
       rollFrom(k + 1, rests[k], done);
     });
   };
@@ -295,6 +328,8 @@ function undo() {
   if (busy) { enqueue('undo'); return; }
   if (!history.length) return;
   state = history.pop()!;
+  gemHeld = heldBefore.pop() ?? false;
+  if (gemAt) view.showGem(!gemHeld);
   moves = Math.max(0, moves - 1);
   view.setState(state);
   sfx.ui();
@@ -333,11 +368,12 @@ function dirToArrow(d: Dir): string {
   return y > 0 ? 'down' : 'up';
 }
 
-function hint() {
+function hint(toGem = false) {
   if (!playing) return;
   if (busy) { enqueue('hint'); return; }
   unlock();
-  const sol = solve(L, 2_000_000, state);
+  clearHint();
+  const sol = solve(L, 2_000_000, state, toGem ? gemAt! : undefined);
   if (!sol) { banner('No way forward from here. Try <b>Undo</b> or <b>Restart</b>.'); return; }
   hintsUsed++;
   const m = sol.path[0];
@@ -349,6 +385,7 @@ function hint() {
   const arrow = dirToArrow(m.dir);
   document.querySelector(`.dpad [data-k="${arrow}"]`)?.classList.add('hint');
   const glyph = { up: '▲', down: '▼', left: '◀', right: '▶' }[arrow];
+  if (toGem) { banner(`Hint to the <b class="c-gem">gem</b>: roll <b>${glyph}</b>`); return; }
   hintTaps++;
   const nx = levelIndex + 1;
   if (hintTaps >= 3 && !skipOffered && dailyDay === null && !starRun && !progress.cleared[levelIndex] && nx < LEVELS.length && isOpen(nx)) {
@@ -357,13 +394,14 @@ function hint() {
     $('skip').addEventListener('click', e => { e.stopPropagation(); sfx.ui(); startLevel(nx); });
     return;
   }
-  banner(`Hint: roll <b>${glyph}</b>${starRun ? ` (${sol.moves} to go)` : ''}`);
+  banner(`Hint${gemAt && !gemHeld && !starRun ? ' to the Well' : ''}: roll <b>${glyph}</b>${starRun ? ` (${sol.moves} to go)` : ''}`);
 }
 
 /** Show the win card, unless the player already left for the level list or started another level. */
 function showWin(won: State) { setTimeout(() => { if (state === won && !$('hud').hidden) showOnly('win'); }, 250); }
 
 function finishDaily(day: number) {
+  $('win-gem').hidden = true;
   daily.solved[day] = true;
   const n = streak();
   const streakTxt = ` Streak: ${n} day${n === 1 ? '' : 's'} 🔥`;
@@ -412,6 +450,8 @@ function finish() {
   if (dailyDay !== null) { finishDaily(dailyDay); return; }
   $('win-levels').textContent = 'Levels';
   progress.cleared[levelIndex] = true;
+  const newGem = gemHeld && !progress.gems[levelIndex];
+  if (newGem) progress.gems[levelIndex] = true;
   const p = PARS[levelIndex];
   if (starRun) {
     const prevBest = progress.best[levelIndex];
@@ -433,13 +473,54 @@ function finish() {
     $('win-text').textContent = `${CHEERS[Math.floor(Math.random() * CHEERS.length)]}${s3 ? ` Your star run: ${'★'.repeat(s3)}.` : ' Up for a challenge? Replay it as a ★ star run.'}`;
     $('win-replay').textContent = '★ Star run';
   }
+  winGem(newGem);
   saveProgress();
   const last = levelIndex === LEVELS.length - 1;
   $('win-next').textContent = last ? (clearedCount() === LEVELS.length ? 'All levels done ✓' : 'Back to levels') : 'Next level →';
 }
 
+/** The gem line on the win card: a new gem and what it brings, or a nudge that one is still out there. */
+let offer: { skin?: number } | null = null;
+function winGem(fresh: boolean) {
+  const el = $('win-gem'), n = gemCount(), next = nextSkin(n), open = fresh ? openedBy(n) : -1;
+  offer = null;
+  el.hidden = !gemAt || (!fresh && !!progress.gems[levelIndex]);
+  if (el.hidden) return;
+  if (open >= 0) {
+    el.innerHTML = `${skinIcon(open)}<span><b>New block: ${SKINS[open].name}!</b></span>`;
+    offer = { skin: open };
+    $('win-replay').textContent = 'Use it';
+    if (!starRun) $('win-text').textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  } else if (fresh) {
+    el.innerHTML = `<i class="gem"></i><span><b>Gem ${n}!</b>${next ? ` ${next.need - n} more for a new block.` : ''}</span>`;
+  } else if (!starRun) {
+    el.innerHTML = '<i class="gem off"></i><span>You left a gem behind.</span>';
+    offer = {};
+    $('win-replay').textContent = 'Get the gem';
+    $('win-text').textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  } else el.hidden = true;
+}
+const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+const skinIcon = (i: number) => { const s = SKINS[i]; return `<i class="skin${s.rainbow ? ' rainbow' : ''}" style="--body:${hex(s.body)};--seam:${hex(s.seam)}"></i>`; };
+function renderBlocks() {
+  const n = gemCount(), next = nextSkin(n);
+  $('blocks-gems').innerHTML = `<i class="gem"></i> ${n}/${GEM_TOTAL}`;
+  $('blocks-text').textContent = next ? `${next.need - n} more gem${next.need - n === 1 ? '' : 's'} for ${next.name}.` : 'Every block is yours!';
+  const box = $('skins');
+  box.innerHTML = '';
+  SKINS.forEach((s, i) => {
+    const b = document.createElement('button'), open = s.need <= n;
+    b.type = 'button';
+    b.className = 'skin-card' + (i === skin ? ' on' : '') + (open ? '' : ' locked');
+    b.innerHTML = `${skinIcon(i)}<b>${s.name}</b><small>${i === skin ? 'In use' : open ? 'Use' : `<i class="gem"></i> ${s.need}`}</small>`;
+    b.setAttribute('aria-label', open ? `${s.name}${i === skin ? ', in use' : ''}` : `${s.name}, needs ${s.need} gems`);
+    b.addEventListener('click', () => { if (!open) { sfx.bump(); return; } unlock(); sfx.ui(); useSkin(i); renderBlocks(); });
+    box.appendChild(b);
+  });
+}
+
 // ---------- screens ----------
-const screens = ['menu', 'levels', 'how', 'win'];
+const screens = ['menu', 'levels', 'blocks', 'how', 'win'];
 function showOnly(id: string | null) {
   for (const s of screens) $(s).hidden = s !== id;
   if (id) clearHint();
@@ -453,8 +534,8 @@ function renderLevels() {
     const end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].start : LEVELS.length;
     const sec = document.createElement('div');
     sec.className = 'chapter';
-    let got = 0, done = 0; for (let i = ch.start; i < end; i++) { got += starsFor(i); if (progress.cleared[i]) done++; }
-    sec.innerHTML = `<h3>${ch.name}<span>${ch.blurb}</span><em>✓ ${done}/${end - ch.start}${got ? ` · ★ ${got}` : ''}</em></h3>`;
+    let got = 0, done = 0, gems = 0; for (let i = ch.start; i < end; i++) { got += starsFor(i); if (GEMS[i] && progress.gems[i]) gems++; if (progress.cleared[i]) done++; }
+    sec.innerHTML = `<h3>${ch.name}<span>${ch.blurb}</span><em>✓ ${done}/${end - ch.start}${gems ? ` · <i class="gem"></i> ${gems}` : ''}${got ? ` · ★ ${got}` : ''}</em></h3>`;
     const grid = document.createElement('div');
     grid.className = 'grid';
     for (let i = ch.start; i < end; i++) {
@@ -464,9 +545,9 @@ function renderLevels() {
       const s = starsFor(i);
       const done = !!progress.cleared[i];
       b.className = 'lvl' + (locked ? ' locked' : '') + (i === open && !done ? ' next' : '') + (done ? ' done' : '');
-      b.innerHTML = locked ? `🔒<small>${i + 1}</small>` : `${i + 1}<small>${s ? [1, 2, 3].map(k => `<span class="${k <= s ? '' : 'off'}">★</span>`).join('') : done ? '<span class="tick">✓</span>' : '&nbsp;'}</small>`;
+      b.innerHTML = locked ? `🔒<small>${i + 1}</small>` : `${i + 1}<small>${s ? [1, 2, 3].map(k => `<span class="${k <= s ? '' : 'off'}">★</span>`).join('') : done ? '<span class="tick">✓</span>' : '&nbsp;'}</small>${!locked && GEMS[i] && (done || progress.gems[i]) ? `<i class="gem${progress.gems[i] ? '' : ' off'}"></i>` : ''}`;
       b.title = locked ? 'Clear more levels to unlock' : LEVELS[i].name;
-      b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: clear more levels first` : `Level ${i + 1}: ${LEVELS[i].name}${done ? ', cleared' : ''}${s ? `, ${s} stars` : ''}`);
+      b.setAttribute('aria-label', locked ? `Level ${i + 1}, locked: clear more levels first` : `Level ${i + 1}: ${LEVELS[i].name}${done ? ', cleared' : ''}${progress.gems[i] ? ', gem found' : ''}${s ? `, ${s} stars` : ''}`);
       if (!locked) b.addEventListener('click', () => { unlock(); sfx.ui(); startLevel(i); });
       else b.addEventListener('click', () => { sfx.bump(); $('levels-stars').textContent = '🔒 Clear one to unlock more'; setTimeout(() => ($('levels-stars').textContent = levelsSummary()), 2200); });
       grid.appendChild(b);
@@ -485,6 +566,7 @@ function openMenu() {
   $('play').textContent = clearedCount() ? `Continue · Level ${nextUp() + 1}` : 'Play';
   const t = todayNum(), n = streak();
   $('daily-btn').innerHTML = `Daily puzzle <span class="muted">${daily.solved[t] ? '✓ Done' : `#${t}`}${n ? ` · 🔥${n} day${n === 1 ? '' : 's'}` : ''}</span><small class="sub">${daily.solved[t] ? 'Come back tomorrow for a new one' : 'A new puzzle every day, the same for everyone'}</small>`;
+  $('gems-total').innerHTML = `<i class="gem"></i> ${gemCount()}`;
   showOnly('menu');
 }
 function openLevels() {
@@ -500,14 +582,26 @@ function openLevels() {
 $('play').addEventListener('click', () => { unlock(); sfx.ui(); startLevel(nextUp()); });
 $('daily-btn').addEventListener('click', () => { unlock(); sfx.ui(); startDaily(); });
 $('levels-btn').addEventListener('click', () => { unlock(); sfx.ui(); openLevels(); });
+$('blocks-btn').addEventListener('click', () => { unlock(); sfx.ui(); renderBlocks(); showOnly('blocks'); });
+$('blocks-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('how-btn').addEventListener('click', () => { unlock(); sfx.ui(); showOnly('how'); });
 $('how-close').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('how-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('levels-back').addEventListener('click', () => { sfx.ui(); openMenu(); });
 $('to-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; openLevels(); });
 $('win-next').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) { void share(); return; } if (levelIndex < LEVELS.length - 1) startLevel(levelIndex + 1); else openLevels(); });
-// From the win card, replay is always a ★ star run (going for the fewest moves).
-$('win-replay').addEventListener('click', () => { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay, true); else startLevel(levelIndex, true); });
+// The win card's second button: fetch the gem you missed, use a block you just opened, or else a ★ star run.
+$('win-replay').addEventListener('click', () => {
+  sfx.ui();
+  if (dailyDay === null && offer) {
+    if (offer.skin === undefined) { startLevel(levelIndex); return; }
+    useSkin(offer.skin); offer = null;
+    $('win-replay').textContent = '★ Star run';
+    $('win-gem').innerHTML = `${skinIcon(skin)}<span><b>${SKINS[skin].name}</b> it is!</span>`;
+    return;
+  }
+  if (dailyDay !== null) startDaily(dailyDay, true); else startLevel(levelIndex, true);
+});
 $('win-levels').addEventListener('click', () => { sfx.ui(); $('hud').hidden = true; if (dailyDay !== null) { dailyDay = null; openMenu(); } else openLevels(); });
 /** Act the moment a finger lands: browsers drop the later "click" when another touch follows quickly (two thumbs). */
 function onPress(id: string, fn: () => void) {
@@ -516,7 +610,12 @@ function onPress(id: string, fn: () => void) {
 }
 onPress('undo', undo);
 $('restart').addEventListener('click', restart);
-onPress('hint', hint);
+onPress('hint', () => hint());
+// the gem beside the level name: tap it to be shown the way there
+$('gem-pill').addEventListener('click', () => {
+  $('gem-pill').blur();
+  if (gemHeld) banner('You have the <b class="c-gem">gem</b>. Reach the Well to keep it.'); else if (gemAt) hint(true);
+});
 onPress('swap', swap);
 
 const mb = $('music-btn'), sb = $('sfx-btn');
@@ -541,7 +640,7 @@ window.addEventListener('keydown', e => {
   if (!$('win').hidden && dailyDay !== null && (k === 'Enter' || k === ' ')) { if (!(e.target instanceof HTMLButtonElement)) e.preventDefault(); return; }
   if (!$('win').hidden && (k === 'r' || k === 'R')) { sfx.ui(); if (dailyDay !== null) startDaily(dailyDay, starRun); else startLevel(levelIndex, starRun); return; }
   if (!$('win').hidden && (k === 'Enter' || k === ' ')) { if (e.target instanceof HTMLButtonElement && $('win').contains(e.target)) return; e.preventDefault(); $('win-next').click(); return; }
-  if (k === 'Escape') { if (playing) { $('hud').hidden = true; openLevels(); } else if (!$('levels').hidden || !$('how').hidden) openMenu(); return; }
+  if (k === 'Escape') { if (playing) { $('hud').hidden = true; openLevels(); } else if (!$('levels').hidden || !$('how').hidden || !$('blocks').hidden) openMenu(); return; }
   if (!playing) return;
   const map: Record<string, string> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
   if (map[k]) { e.preventDefault(); if (e.repeat && busy && queue.length) return; const [x, y] = ARROW[map[k]]; move(screenToDir(x, y)); return; }
@@ -577,7 +676,7 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Menu backdrop: show the next level slowly behind the menu.
-view.load(L = parseLevel(LEVELS[nextUp()]), (state = initialState(L)));
+view.load(L = parseLevel(levelDef(nextUp())), (state = initialState(L)));
 openMenu();
 
 // service worker (relative so it works under any base path)
@@ -587,8 +686,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // test hook
 (window as unknown as { __upend: unknown }).__upend = {
-  get state() { return state; }, get moves() { return moves; }, get level() { return levelIndex; }, get playing() { return playing; }, get busy() { return busy; },
+  get state() { return state; }, get gem() { return { at: gemAt, held: gemHeld, count: gemCount() }; }, get moves() { return moves; }, get level() { return levelIndex; }, get playing() { return playing; }, get busy() { return busy; },
   get cam() { const c = view.camera; return { pos: c.position.toArray(), aspect: c.aspect, fov: c.fov, w: view.w, h: view.h }; },
-  start: startLevel, startDaily, get daily() { return daily; }, get par() { return par; }, get starRun() { return starRun; }, get progress() { return progress; }, shareText: () => shareText(), move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
+  start: startLevel, startDaily, gemPath: () => (gemAt && !gemHeld ? solve(L, 2_000_000, state, gemAt)?.path ?? [] : []), get daily() { return daily; }, get par() { return par; }, get starRun() { return starRun; }, get progress() { return progress; }, shareText: () => shareText(), move, swap, screenDirs: () => view.screenDirs(), solve: () => solve(L, 2_000_000, state), levels: LEVELS.length, pars: PARS,
 };
 void hintsUsed;

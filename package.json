@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "levels": "vite-node scripts/build-levels.ts"
+    "levels": "vite-node scripts/build-levels.ts",
+    "gems": "vite-node scripts/build-gems.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
