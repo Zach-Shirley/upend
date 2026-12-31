@@ -234,7 +234,7 @@ export class View {
     this.scene.add(this.goalGroup);
 
     // the gem: a small cut stone turning above its tile
-    const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.27).scale(1, 1.25, 1), new THREE.MeshPhysicalMaterial({ color: 0xffe14a, emissive: 0xffb400, emissiveIntensity: 0.55, metalness: 0.2, roughness: 0.08, clearcoat: 1, flatShading: true, transparent: true }));
+    const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.27).scale(1, 1.25, 1), new THREE.MeshPhysicalMaterial({ color: 0xffe14a, emissive: 0xffb400, emissiveIntensity: 0.4, metalness: 0, roughness: 0.6, specularIntensity: 0.4, flatShading: true, transparent: true }));
     stone.name = 'stone';
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.36, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.55, depthWrite: false }));
     halo.position.y = 0.02;
