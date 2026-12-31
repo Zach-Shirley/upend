@@ -208,6 +208,10 @@ h2 { margin: 0; }
   .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
   .actions { gap: 6px; flex-wrap: nowrap; }
   .title-pill b { font-size: 14px; }
+  .title-pill small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menu .row .btn { padding: 14px 6px; font-size: 15px; white-space: nowrap; }
+  /* a star run needs the room for its move counter */
+  .gem-pill:has(+ .stat-pill:not([hidden])) { display: none; }
 }
 @media (max-height: 500px) {
   .panel { padding: 16px; gap: 8px; }
